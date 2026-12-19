@@ -473,7 +473,12 @@ G       D/F#    Em7      C
         isOpen={showDictionary}
         customChords={customChords}
         onClose={() => setShowDictionary(false)}
-        onInsertChord={(chord) => insertChord(chord)}
+        onInsertChord={(chord, selectedFingering) => {
+          insertChord(chord);
+          if (selectedFingering) {
+            setCustomChords((prev) => ({ ...prev, [chord]: selectedFingering }));
+          }
+        }}
         onSelectForEdit={(chord) => {
           setShowDictionary(false);
           setEditingChord(chord);

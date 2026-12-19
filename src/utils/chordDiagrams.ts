@@ -66,11 +66,60 @@ export const CHORD_DATABASE: Record<string, ChordFingering> = {
   // B family
   'B': { chord: 'B', frets: ['x', 2, 4, 4, 4, 2], baseFret: 2, barre: { fret: 2, fromString: 5, toString: 1 } },
   'B7': { chord: 'B7', frets: ['x', 2, 1, 2, 0, 2], fingers: [null, 2, 1, 3, null, 4] },
+  'Bmaj7': { chord: 'Bmaj7', frets: ['x', 2, 4, 3, 4, 2], baseFret: 2, barre: { fret: 2, fromString: 5, toString: 1 } },
   'Bm': { chord: 'Bm', frets: ['x', 2, 4, 4, 3, 2], baseFret: 2, barre: { fret: 2, fromString: 5, toString: 1 } },
   'Bm7': { chord: 'Bm7', frets: ['x', 2, 4, 2, 3, 2], baseFret: 2, barre: { fret: 2, fromString: 5, toString: 1 } },
+  'Bsus4': { chord: 'Bsus4', frets: ['x', 2, 4, 4, 5, 2], baseFret: 2, barre: { fret: 2, fromString: 5, toString: 1 } },
   'Bb': { chord: 'Bb', frets: ['x', 1, 3, 3, 3, 1], baseFret: 1, barre: { fret: 1, fromString: 5, toString: 1 } },
+  'Bb7': { chord: 'Bb7', frets: ['x', 1, 3, 1, 3, 1], baseFret: 1, barre: { fret: 1, fromString: 5, toString: 1 } },
   'Bbmaj7': { chord: 'Bbmaj7', frets: ['x', 1, 3, 2, 3, 1], baseFret: 1, barre: { fret: 1, fromString: 5, toString: 1 } },
   'Bbm': { chord: 'Bbm', frets: ['x', 1, 3, 3, 2, 1], baseFret: 1, barre: { fret: 1, fromString: 5, toString: 1 } },
+  'Bbm7': { chord: 'Bbm7', frets: ['x', 1, 3, 1, 2, 1], baseFret: 1, barre: { fret: 1, fromString: 5, toString: 1 } },
+
+  // Sharp / Flat & Extended Chords (all 12 roots coverage)
+  'C#7': { chord: 'C#7', frets: ['x', 4, 6, 4, 6, 4], baseFret: 4, barre: { fret: 4, fromString: 5, toString: 1 } },
+  'C#maj7': { chord: 'C#maj7', frets: ['x', 4, 6, 5, 6, 4], baseFret: 4, barre: { fret: 4, fromString: 5, toString: 1 } },
+  'C#m7': { chord: 'C#m7', frets: ['x', 4, 6, 4, 5, 4], baseFret: 4, barre: { fret: 4, fromString: 5, toString: 1 } },
+  'Cm7': { chord: 'Cm7', frets: ['x', 3, 5, 3, 4, 3], baseFret: 3, barre: { fret: 3, fromString: 5, toString: 1 } },
+  'Csus2': { chord: 'Csus2', frets: ['x', 3, 0, 0, 1, 3], fingers: [null, 2, null, null, 1, 4] },
+  'Cdim': { chord: 'Cdim', frets: ['x', 3, 4, 2, 4, 'x'], fingers: [null, 2, 3, 1, 4, null] },
+  'Caug': { chord: 'Caug', frets: ['x', 3, 2, 1, 1, 0], fingers: [null, 4, 3, 1, 2, null] },
+
+  'Dadd9': { chord: 'Dadd9', frets: ['x', 'x', 0, 2, 3, 0], fingers: [null, null, null, 1, 3, null] },
+  'Dsus2': { chord: 'Dsus2', frets: ['x', 'x', 0, 2, 3, 0], fingers: [null, null, null, 1, 3, null] },
+  'D6': { chord: 'D6', frets: ['x', 'x', 0, 2, 0, 2], fingers: [null, null, null, 1, null, 2] },
+  'Ddim': { chord: 'Ddim', frets: ['x', 'x', 0, 1, 3, 1], fingers: [null, null, null, 1, 3, 2] },
+  'Daug': { chord: 'Daug', frets: ['x', 'x', 0, 3, 3, 2], fingers: [null, null, null, 2, 3, 1] },
+
+  'Eb': { chord: 'Eb', frets: ['x', 6, 8, 8, 8, 6], baseFret: 6, barre: { fret: 6, fromString: 5, toString: 1 } },
+  'Eb7': { chord: 'Eb7', frets: ['x', 6, 8, 6, 8, 6], baseFret: 6, barre: { fret: 6, fromString: 5, toString: 1 } },
+  'Ebmaj7': { chord: 'Ebmaj7', frets: ['x', 6, 8, 7, 8, 6], baseFret: 6, barre: { fret: 6, fromString: 5, toString: 1 } },
+  'Ebm': { chord: 'Ebm', frets: ['x', 6, 8, 8, 7, 6], baseFret: 6, barre: { fret: 6, fromString: 5, toString: 1 } },
+  'Ebm7': { chord: 'Ebm7', frets: ['x', 6, 8, 6, 7, 6], baseFret: 6, barre: { fret: 6, fromString: 5, toString: 1 } },
+
+  'Eadd9': { chord: 'Eadd9', frets: [0, 2, 4, 1, 0, 0], fingers: [null, 2, 4, 1, null, null] },
+  'Edim': { chord: 'Edim', frets: ['x', 'x', 2, 3, 2, 3], fingers: [null, null, 1, 3, 2, 4] },
+  'Eaug': { chord: 'Eaug', frets: [0, 3, 2, 1, 1, 0], fingers: [null, 4, 3, 1, 2, null] },
+
+  'Fsus4': { chord: 'Fsus4', frets: [1, 3, 3, 3, 1, 1], baseFret: 1, barre: { fret: 1, fromString: 6, toString: 1 } },
+  'Fadd9': { chord: 'Fadd9', frets: ['x', 'x', 3, 2, 1, 3], fingers: [null, null, 3, 2, 1, 4] },
+  'F#7': { chord: 'F#7', frets: [2, 4, 2, 3, 2, 2], baseFret: 2, barre: { fret: 2, fromString: 6, toString: 1 } },
+  'F#maj7': { chord: 'F#maj7', frets: [2, 4, 3, 3, 2, 2], baseFret: 2, barre: { fret: 2, fromString: 6, toString: 1 } },
+
+  'Gadd9': { chord: 'Gadd9', frets: [3, 2, 0, 2, 0, 3], fingers: [2, 1, null, 3, null, 4] },
+  'Gm7': { chord: 'Gm7', frets: [3, 5, 3, 3, 3, 3], baseFret: 3, barre: { fret: 3, fromString: 6, toString: 1 } },
+  'Gdim': { chord: 'Gdim', frets: ['x', 'x', 5, 6, 5, 6], baseFret: 5, fingers: [null, null, 1, 3, 2, 4] },
+  'Gaug': { chord: 'Gaug', frets: [3, 2, 1, 0, 0, 3], fingers: [3, 2, 1, null, null, 4] },
+
+  'Ab': { chord: 'Ab', frets: [4, 6, 6, 5, 4, 4], baseFret: 4, barre: { fret: 4, fromString: 6, toString: 1 } },
+  'Ab7': { chord: 'Ab7', frets: [4, 6, 4, 5, 4, 4], baseFret: 4, barre: { fret: 4, fromString: 6, toString: 1 } },
+  'Abmaj7': { chord: 'Abmaj7', frets: [4, 6, 5, 5, 4, 4], baseFret: 4, barre: { fret: 4, fromString: 6, toString: 1 } },
+  'Abm': { chord: 'Abm', frets: [4, 6, 6, 4, 4, 4], baseFret: 4, barre: { fret: 4, fromString: 6, toString: 1 } },
+  'Abm7': { chord: 'Abm7', frets: [4, 6, 4, 4, 4, 4], baseFret: 4, barre: { fret: 4, fromString: 6, toString: 1 } },
+
+  'Aadd9': { chord: 'Aadd9', frets: ['x', 0, 2, 4, 2, 0], fingers: [null, null, 1, 3, 2, null] },
+  'Adim': { chord: 'Adim', frets: ['x', 0, 1, 2, 1, 'x'], fingers: [null, null, 1, 3, 2, null] },
+  'Aaug': { chord: 'Aaug', frets: ['x', 0, 3, 2, 2, 1], fingers: [null, null, 4, 2, 3, 1] },
 };
 
 export function getChordFingering(
@@ -200,6 +249,47 @@ export const CHORD_VOICINGS: Record<string, ChordFingering[]> = {
   ],
 };
 
+const GLOBAL_CUSTOM_VOICINGS_KEY = 'guitar_app_global_custom_voicings_v1';
+
+export function getGlobalCustomVoicings(): Record<string, ChordFingering[]> {
+  try {
+    if (typeof window === 'undefined') return {};
+    const raw = localStorage.getItem(GLOBAL_CUSTOM_VOICINGS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveGlobalCustomVoicing(chordName: string, fingering: ChordFingering): void {
+  const clean = chordName.trim();
+  if (!clean) return;
+  const all = getGlobalCustomVoicings();
+  const list = all[clean] ? [...all[clean]] : [];
+  list.push({ ...fingering, chord: clean });
+  all[clean] = list;
+  try {
+    localStorage.setItem(GLOBAL_CUSTOM_VOICINGS_KEY, JSON.stringify(all));
+  } catch (e) {
+    console.warn('Failed to save global custom voicing', e);
+  }
+}
+
+export function deleteGlobalCustomVoicing(chordName: string, customIndex: number): void {
+  const clean = chordName.trim();
+  const all = getGlobalCustomVoicings();
+  if (!all[clean]) return;
+  all[clean] = all[clean].filter((_, idx) => idx !== customIndex);
+  if (all[clean].length === 0) delete all[clean];
+  try {
+    localStorage.setItem(GLOBAL_CUSTOM_VOICINGS_KEY, JSON.stringify(all));
+  } catch (e) {
+    console.warn('Failed to delete global custom voicing', e);
+  }
+}
+
 export function isOpenChordFingering(fingering: ChordFingering): boolean {
   if (typeof fingering.isOpen === 'boolean') return fingering.isOpen;
   return !fingering.barre && fingering.frets.some((f) => f === 0);
@@ -208,11 +298,23 @@ export function isOpenChordFingering(fingering: ChordFingering): boolean {
 export function getChordVoicings(chordName: string): ChordFingering[] {
   const clean = chordName.trim();
   if (!clean) return [];
-  if (CHORD_VOICINGS[clean]) return CHORD_VOICINGS[clean];
-  const base = getChordFingering(clean);
-  return base ? [{ ...base, label: base.label || (isOpenChordFingering(base) ? '기본 오픈' : '기본 폼') }] : [];
+  const customMap = getGlobalCustomVoicings();
+  const customList = customMap[clean] || [];
+
+  let builtIn: ChordFingering[] = [];
+  if (CHORD_VOICINGS[clean]) {
+    builtIn = CHORD_VOICINGS[clean];
+  } else {
+    const base = getChordFingering(clean);
+    if (base) {
+      builtIn = [{ ...base, label: base.label || (isOpenChordFingering(base) ? '기본 오픈' : '기본 폼') }];
+    }
+  }
+
+  return [...builtIn, ...customList];
 }
 
 export function getAllChordNames(): string[] {
-  return Object.keys(CHORD_DATABASE);
+  const customNames = Object.keys(getGlobalCustomVoicings());
+  return Array.from(new Set([...Object.keys(CHORD_DATABASE), ...customNames]));
 }

@@ -5,14 +5,15 @@ import {
   getAllChordNames,
   getChordVoicings,
   isOpenChordFingering,
+  saveGlobalCustomVoicing,
 } from '../utils/chordDiagrams';
-import { playChordFingering } from '../utils/guitarAudio';
+import { playChordFingering, playGuitarString } from '../utils/guitarAudio';
 
 interface Props {
   isOpen: boolean;
   customChords?: Record<string, ChordFingering>;
   onClose: () => void;
-  onInsertChord?: (chordName: string) => void;
+  onInsertChord?: (chordName: string, selectedFingering?: ChordFingering) => void;
   onSelectForEdit?: (chordName: string) => void;
 }
 
@@ -99,6 +100,55 @@ export const ChordDictionaryModal: React.FC<Props> = ({
   const [selectedRoot, setSelectedRoot] = useState<(typeof ROOTS)[number]>('전체');
   const [openOnly, setOpenOnly] = useState(false);
   const [voicingIndexMap, setVoicingIndexMap] = useState<Record<string, number>>({});
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  // New custom chord/voicing creator state
+  const [showCreator, setShowCreator] = useState(false);
+  const [newChordName, setNewChordName] = useState('');
+  const [newVoicingLabel, setNewVoicingLabel] = useState('');
+  const [newFrets, setNewFrets] = useState<(number | 'x')[]>(['x', 0, 2, 2, 1, 0]);
+  const [newBaseFret, setNewBaseFret] = useState(1);
+
+  const handleToggleCreatorOpenMute = (strIdx: number) => {
+    const next = [...newFrets];
+    if (next[strIdx] === 'x') {
+      next[strIdx] = 0;
+      playGuitarString(strIdx, 0);
+    } else {
+      next[strIdx] = 'x';
+    }
+    setNewFrets(next);
+  };
+
+  const handleSelectCreatorFret = (strIdx: number, relFret: number) => {
+    const absFret = newBaseFret + relFret - 1;
+    const next = [...newFrets];
+    if (next[strIdx] === absFret) {
+      next[strIdx] = 0;
+      playGuitarString(strIdx, 0);
+    } else {
+      next[strIdx] = absFret;
+      playGuitarString(strIdx, absFret);
+    }
+    setNewFrets(next);
+  };
+
+  const handleSaveNewChord = () => {
+    const cleanName = newChordName.trim();
+    if (!cleanName) return;
+    const hasOpen = newFrets.some((f) => f === 0);
+    saveGlobalCustomVoicing(cleanName, {
+      chord: cleanName,
+      frets: [...newFrets],
+      baseFret: newBaseFret,
+      label: newVoicingLabel.trim() || (hasOpen ? '내 오픈 폼' : '내 커스텀 폼'),
+      isOpen: hasOpen,
+    });
+    setShowCreator(false);
+    setNewChordName('');
+    setNewVoicingLabel('');
+    setRefreshTick((t) => t + 1);
+  };
 
   const allChords = useMemo(() => {
     const names = Array.from(new Set([...getAllChordNames(), ...Object.keys(customChords || {})]));
@@ -112,7 +162,7 @@ export const ChordDictionaryModal: React.FC<Props> = ({
       }
       return true;
     });
-  }, [selectedRoot, search, openOnly, customChords]);
+  }, [selectedRoot, search, openOnly, customChords, refreshTick]);
 
   if (!isOpen) return null;
 
@@ -186,7 +236,113 @@ export const ChordDictionaryModal: React.FC<Props> = ({
             />
             <span>오픈 코드만</span>
           </label>
+
+          <button
+            type="button"
+            onClick={() => setShowCreator((v) => !v)}
+            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1 transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>새 코드/운지법 추가</span>
+          </button>
         </div>
+
+        {/* Inline Custom Chord / Voicing Creator */}
+        {showCreator && (
+          <div className="px-5 py-4 border-b border-zinc-800 bg-zinc-900/95 flex flex-col sm:flex-row items-center gap-4">
+            <div className="flex-1 w-full space-y-2.5">
+              <div className="flex flex-wrap gap-2">
+                <input
+                  type="text"
+                  value={newChordName}
+                  onChange={(e) => setNewChordName(e.target.value)}
+                  placeholder="코드명 (예: Cmaj9, G, F#m11)"
+                  className="flex-1 min-w-[140px] px-3 py-1.5 bg-zinc-950 border border-zinc-700 rounded-lg text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
+                />
+                <input
+                  type="text"
+                  value={newVoicingLabel}
+                  onChange={(e) => setNewVoicingLabel(e.target.value)}
+                  placeholder="보이싱 이름 (예: 내 오픈 폼)"
+                  className="flex-1 min-w-[140px] px-3 py-1.5 bg-zinc-950 border border-zinc-700 rounded-lg text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+              <div className="flex items-center gap-2 text-xs text-zinc-400">
+                <span>시작 프렛:</span>
+                <button
+                  type="button"
+                  onClick={() => setNewBaseFret((b) => Math.max(1, b - 1))}
+                  className="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-white"
+                >
+                  -
+                </button>
+                <span className="font-bold text-sky-400 w-6 text-center">{newBaseFret}fr</span>
+                <button
+                  type="button"
+                  onClick={() => setNewBaseFret((b) => Math.min(12, b + 1))}
+                  className="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-white"
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  onClick={() => playChordFingering(newFrets, 28, 0.45)}
+                  className="ml-auto px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1 hover:bg-amber-500/30"
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>미리듣기</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveNewChord}
+                  disabled={!newChordName.trim()}
+                  className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold"
+                >
+                  저장하기
+                </button>
+              </div>
+            </div>
+
+            {/* Interactive Mini Fretboard */}
+            <svg viewBox="0 0 140 130" className="w-32 h-auto select-none shrink-0 bg-zinc-950/60 rounded-xl p-1 border border-zinc-800">
+              {newFrets.map((fret, i) => {
+                const x = 20 + i * 20;
+                return (
+                  <g key={i} className="cursor-pointer" onClick={() => handleToggleCreatorOpenMute(i)}>
+                    <rect x={x - 9} y="2" width="18" height="18" fill="transparent" />
+                    {fret === 'x' && (
+                      <text x={x} y="15" textAnchor="middle" fill="#ef4444" fontSize="11" fontWeight="bold">✕</text>
+                    )}
+                    {fret === 0 && (
+                      <circle cx={x} cy="11" r="3.5" fill="none" stroke="#a1a1aa" strokeWidth="1.8" />
+                    )}
+                  </g>
+                );
+              })}
+              <line x1="20" y1="22" x2="120" y2="22" stroke={newBaseFret > 1 ? '#71717a' : '#ffffff'} strokeWidth={newBaseFret > 1 ? 1.5 : 3} />
+              {[1, 2, 3, 4].map((f) => (
+                <line key={f} x1="20" y1={22 + f * 22} x2="120" y2={22 + f * 22} stroke="#52525b" strokeWidth="1" />
+              ))}
+              {[0, 1, 2, 3, 4, 5].map((s) => (
+                <line key={s} x1={20 + s * 20} y1="22" x2={20 + s * 20} y2="110" stroke="#71717a" strokeWidth="1" />
+              ))}
+              {[0, 1, 2, 3, 4, 5].map((s) =>
+                [1, 2, 3, 4].map((rel) => {
+                  const abs = newBaseFret + rel - 1;
+                  const active = newFrets[s] === abs;
+                  const x = 20 + s * 20;
+                  const y = 22 + (rel - 0.5) * 22;
+                  return (
+                    <g key={`${s}-${rel}`} className="cursor-pointer" onClick={() => handleSelectCreatorFret(s, rel)}>
+                      <rect x={x - 9} y={y - 10} width="18" height="20" fill="transparent" />
+                      {active && <circle cx={x} cy={y} r="6" fill="#10b981" />}
+                    </g>
+                  );
+                })
+              )}
+            </svg>
+          </div>
+        )}
 
         {/* Grid */}
         <div className="flex-1 overflow-y-auto p-5">
@@ -257,7 +413,7 @@ export const ChordDictionaryModal: React.FC<Props> = ({
                         <button
                           type="button"
                           onClick={() => {
-                            onInsertChord(name);
+                            onInsertChord(name, activeFingering);
                             onClose();
                           }}
                           className="flex-1 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center justify-center gap-1 transition-colors"
