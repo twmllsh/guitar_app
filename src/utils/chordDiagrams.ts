@@ -142,3 +142,77 @@ export function createDefaultFingering(chordName: string): ChordFingering {
     fingers: [null, null, null, null, null, null]
   };
 }
+
+/**
+ * Alternative voicings including open-chord variations and barre/easy forms.
+ */
+export const CHORD_VOICINGS: Record<string, ChordFingering[]> = {
+  'C': [
+    { chord: 'C', label: '기본 오픈', isOpen: true, frets: ['x', 3, 2, 0, 1, 0], fingers: [null, 3, 2, null, 1, null] },
+    { chord: 'C', label: '오픈 C/G (풍성한 저음)', isOpen: true, frets: [3, 3, 2, 0, 1, 0], fingers: [3, 4, 2, null, 1, null] },
+    { chord: 'C', label: '바레 (3프렛)', isOpen: false, frets: ['x', 3, 5, 5, 5, 3], baseFret: 3, barre: { fret: 3, fromString: 5, toString: 1 } },
+  ],
+  'D': [
+    { chord: 'D', label: '기본 오픈', isOpen: true, frets: ['x', 'x', 0, 2, 3, 2], fingers: [null, null, null, 1, 3, 2] },
+    { chord: 'D', label: '오픈 Dsus2 (서정적)', isOpen: true, frets: ['x', 'x', 0, 2, 3, 0], fingers: [null, null, null, 1, 3, null] },
+    { chord: 'D', label: '바레 (5프렛)', isOpen: false, frets: ['x', 5, 7, 7, 7, 5], baseFret: 5, barre: { fret: 5, fromString: 5, toString: 1 } },
+  ],
+  'E': [
+    { chord: 'E', label: '기본 오픈', isOpen: true, frets: [0, 2, 2, 1, 0, 0], fingers: [null, 2, 3, 1, null, null] },
+    { chord: 'E', label: '오픈 E5 (파워)', isOpen: true, frets: [0, 2, 2, 'x', 'x', 'x'], fingers: [null, 1, 2, null, null, null] },
+  ],
+  'F': [
+    { chord: 'F', label: '바레 (1프렛)', isOpen: false, frets: [1, 3, 3, 2, 1, 1], baseFret: 1, barre: { fret: 1, fromString: 6, toString: 1 } },
+    { chord: 'F', label: '약식 오픈 F (4줄)', isOpen: true, frets: ['x', 'x', 3, 2, 1, 1], fingers: [null, null, 3, 2, 1, 1] },
+    { chord: 'F', label: '오픈 Fmaj7 (1번줄 개방)', isOpen: true, frets: ['x', 'x', 3, 2, 1, 0], fingers: [null, null, 3, 2, 1, null] },
+  ],
+  'Fm': [
+    { chord: 'Fm', label: '바레 (1프렛)', isOpen: false, frets: [1, 3, 3, 1, 1, 1], baseFret: 1, barre: { fret: 1, fromString: 6, toString: 1 } },
+    { chord: 'Fm', label: '약식 Fm (4줄)', isOpen: false, frets: ['x', 'x', 3, 1, 1, 1], fingers: [null, null, 3, 1, 1, 1] },
+  ],
+  'G': [
+    { chord: 'G', label: '기본 오픈 (4손가락)', isOpen: true, frets: [3, 2, 0, 0, 3, 3], fingers: [2, 1, null, null, 3, 4] },
+    { chord: 'G', label: '클래식 오픈 (3손가락)', isOpen: true, frets: [3, 2, 0, 0, 0, 3], fingers: [2, 1, null, null, null, 3] },
+    { chord: 'G', label: '바레 (3프렛)', isOpen: false, frets: [3, 5, 5, 4, 3, 3], baseFret: 3, barre: { fret: 3, fromString: 6, toString: 1 } },
+  ],
+  'A': [
+    { chord: 'A', label: '기본 오픈', isOpen: true, frets: ['x', 0, 2, 2, 2, 0], fingers: [null, null, 1, 2, 3, null] },
+    { chord: 'A', label: '오픈 Asus2 (개방현)', isOpen: true, frets: ['x', 0, 2, 2, 0, 0], fingers: [null, null, 1, 2, null, null] },
+    { chord: 'A', label: '바레 (5프렛)', isOpen: false, frets: [5, 7, 7, 6, 5, 5], baseFret: 5, barre: { fret: 5, fromString: 6, toString: 1 } },
+  ],
+  'Am': [
+    { chord: 'Am', label: '기본 오픈', isOpen: true, frets: ['x', 0, 2, 2, 1, 0], fingers: [null, null, 2, 3, 1, null] },
+    { chord: 'Am', label: '오픈 Am7 (3번줄 개방)', isOpen: true, frets: ['x', 0, 2, 0, 1, 0], fingers: [null, null, 2, null, 1, null] },
+    { chord: 'Am', label: '바레 (5프렛)', isOpen: false, frets: [5, 7, 7, 5, 5, 5], baseFret: 5, barre: { fret: 5, fromString: 6, toString: 1 } },
+  ],
+  'B': [
+    { chord: 'B', label: '바레 (2프렛)', isOpen: false, frets: ['x', 2, 4, 4, 4, 2], baseFret: 2, barre: { fret: 2, fromString: 5, toString: 1 } },
+    { chord: 'B', label: '오픈 B7 (대체)', isOpen: true, frets: ['x', 2, 1, 2, 0, 2], fingers: [null, 2, 1, 3, null, 4] },
+  ],
+  'Bm': [
+    { chord: 'Bm', label: '바레 (2프렛)', isOpen: false, frets: ['x', 2, 4, 4, 3, 2], baseFret: 2, barre: { fret: 2, fromString: 5, toString: 1 } },
+    { chord: 'Bm', label: '오픈 Bm7 (쉬운 폼)', isOpen: true, frets: ['x', 2, 0, 2, 0, 2], fingers: [null, 1, null, 2, null, 3] },
+    { chord: 'Bm', label: '약식 Bm (4줄)', isOpen: false, frets: ['x', 'x', 4, 4, 3, 2], fingers: [null, null, 3, 4, 2, 1] },
+  ],
+  'Bm7': [
+    { chord: 'Bm7', label: '바레 (2프렛)', isOpen: false, frets: ['x', 2, 4, 2, 3, 2], baseFret: 2, barre: { fret: 2, fromString: 5, toString: 1 } },
+    { chord: 'Bm7', label: '오픈 Bm7', isOpen: true, frets: ['x', 2, 0, 2, 0, 2], fingers: [null, 1, null, 2, null, 3] },
+  ],
+};
+
+export function isOpenChordFingering(fingering: ChordFingering): boolean {
+  if (typeof fingering.isOpen === 'boolean') return fingering.isOpen;
+  return !fingering.barre && fingering.frets.some((f) => f === 0);
+}
+
+export function getChordVoicings(chordName: string): ChordFingering[] {
+  const clean = chordName.trim();
+  if (!clean) return [];
+  if (CHORD_VOICINGS[clean]) return CHORD_VOICINGS[clean];
+  const base = getChordFingering(clean);
+  return base ? [{ ...base, label: base.label || (isOpenChordFingering(base) ? '기본 오픈' : '기본 폼') }] : [];
+}
+
+export function getAllChordNames(): string[] {
+  return Object.keys(CHORD_DATABASE);
+}

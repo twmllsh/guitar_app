@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo } from 'react';
-import { Song } from '../types';
+import { Song, ChordFingering } from '../types';
 import { 
   convertTwoLineToChordPro, 
   transposeChordProContent, 
@@ -9,8 +9,10 @@ import {
   getPlayKey,
   getSoundingKey
 } from '../utils/chordUtils';
-import { Wand2, Save, Undo2, Plus, Sparkles, HelpCircle, ArrowUpDown, Music, KeyRound, Bot } from 'lucide-react';
+import { Wand2, Save, Undo2, Plus, Sparkles, HelpCircle, ArrowUpDown, Music, KeyRound, Bot, BookOpen, Sliders } from 'lucide-react';
 import { AiSongGeneratorModal } from './AiSongGeneratorModal';
+import { ChordDictionaryModal } from './ChordDictionaryModal';
+import { ChordDiagramModal } from './ChordDiagramModal';
 import { GeneratedSong } from '../utils/aiGenerator';
 
 interface Props {
@@ -26,10 +28,13 @@ export const SongEditor: React.FC<Props> = ({ song, onSave, onCancel }) => {
   const [capo, setCapo] = useState<number>(song.capo || 0);
   const [tempo, setTempo] = useState<number | undefined>(song.tempo);
   const [content, setContent] = useState(song.content);
+  const [customChords, setCustomChords] = useState<Record<string, ChordFingering>>(song.customChords || {});
 
-  // AI & Smart Converter Modal State
+  // AI & Smart Converter & Chord Dictionary Modal State
   const [showAiModal, setShowAiModal] = useState(false);
   const [showConverter, setShowConverter] = useState(false);
+  const [showDictionary, setShowDictionary] = useState(false);
+  const [editingChord, setEditingChord] = useState<string | null>(null);
   const [rawTwoLineText, setRawTwoLineText] = useState('');
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -76,6 +81,7 @@ export const SongEditor: React.FC<Props> = ({ song, onSave, onCancel }) => {
       capo: Number(capo) || 0,
       tempo: tempo ? Number(tempo) : undefined,
       content,
+      customChords,
       updatedAt: Date.now(),
     });
   };
@@ -306,6 +312,17 @@ export const SongEditor: React.FC<Props> = ({ song, onSave, onCancel }) => {
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setShowDictionary(true)}
+            title="전체 코드 및 오픈 코드 운지법 사전 열기"
+            className="px-2.5 py-1 text-xs font-bold bg-sky-950/70 hover:bg-sky-600 border border-sky-500/40 text-sky-300 hover:text-white rounded-lg whitespace-nowrap flex items-center gap-1 transition-all active:scale-95 shrink-0"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>코드 사전</span>
+          </button>
+
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => insertChord('[]')}
             title="빈 코드 브래킷 삽입"
             className="px-2 py-1 text-xs font-bold bg-zinc-900 hover:bg-zinc-700 text-zinc-400 border border-zinc-700 rounded-lg whitespace-nowrap"
@@ -449,6 +466,36 @@ G       D/F#    Em7      C
         onApply={handleApplyAiGenerated}
         initialTitle={title}
         initialArtist={artist}
+      />
+
+      {/* Chord Dictionary Modal (All Chords & Open Chords) */}
+      <ChordDictionaryModal
+        isOpen={showDictionary}
+        customChords={customChords}
+        onClose={() => setShowDictionary(false)}
+        onInsertChord={(chord) => insertChord(chord)}
+        onSelectForEdit={(chord) => {
+          setShowDictionary(false);
+          setEditingChord(chord);
+        }}
+      />
+
+      {/* Chord Fingering Editor Modal */}
+      <ChordDiagramModal
+        chordName={editingChord}
+        currentKey={playKey}
+        customChords={customChords}
+        onClose={() => setEditingChord(null)}
+        onSaveFingering={(chord, fingering) => {
+          setCustomChords((prev) => ({ ...prev, [chord]: fingering }));
+        }}
+        onResetFingering={(chord) => {
+          setCustomChords((prev) => {
+            const next = { ...prev };
+            delete next[chord];
+            return next;
+          });
+        }}
       />
     </div>
   );

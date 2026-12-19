@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Edit2, RotateCcw, Check, Sparkles, Sliders, Replace, Music, Volume2 } from 'lucide-react';
 import { ChordFingering } from '../types';
-import { getChordFingering, createDefaultFingering } from '../utils/chordDiagrams';
+import { getChordFingering, createDefaultFingering, getChordVoicings, isOpenChordFingering } from '../utils/chordDiagrams';
 import { getDiatonicChords } from '../utils/chordUtils';
 import { playChordFingering, playGuitarString } from '../utils/guitarAudio';
 
@@ -44,6 +44,21 @@ export const ChordDiagramModal: React.FC<Props> = ({
     const fretsToPlay = isEditing ? editableFrets : currentFingering.frets;
     playChordFingering(fretsToPlay, 28, 0.45);
     setTimeout(() => setIsPlayingSound(false), 1200);
+  };
+
+  const voicings = useMemo(() => getChordVoicings(chordName), [chordName]);
+
+  const handleSelectVoicing = (v: ChordFingering) => {
+    setEditableFrets([...v.frets]);
+    setEditableBaseFret(v.baseFret || 1);
+    setEditableFingers(v.fingers ? [...v.fingers] : [null, null, null, null, null, null]);
+    playChordFingering(v.frets, 28, 0.45);
+    if (onSaveFingering) {
+      onSaveFingering(chordName, {
+        ...v,
+        chord: chordName,
+      });
+    }
   };
 
   const diatonic = useMemo(() => {
@@ -174,6 +189,32 @@ export const ChordDiagramModal: React.FC<Props> = ({
               <span>{isEditing ? '수정된 소리 들어보기' : '코드 소리 듣기'}</span>
             </button>
           </div>
+
+          {voicings.length > 1 && (
+            <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
+              {voicings.map((v, idx) => {
+                const isSelected =
+                  JSON.stringify(editableFrets) === JSON.stringify(v.frets) &&
+                  editableBaseFret === (v.baseFret || 1);
+                const openBadge = isOpenChordFingering(v);
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => handleSelectVoicing(v)}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+                      isSelected
+                        ? 'bg-sky-500/20 text-sky-300 border-sky-500/50'
+                        : 'bg-zinc-900/60 text-zinc-400 border-zinc-700 hover:text-zinc-200 hover:border-zinc-500'
+                    }`}
+                  >
+                    {v.label || `폼 ${idx + 1}`}
+                    {openBadge && <span className="ml-1 text-[9px] text-emerald-400">Open</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {isEditing && (
             <p className="text-xs text-amber-300 mt-2">

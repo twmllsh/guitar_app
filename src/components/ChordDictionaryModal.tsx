@@ -1,0 +1,289 @@
+import React, { useState, useMemo } from 'react';
+import { X, Search, Volume2, Plus, Sliders } from 'lucide-react';
+import { ChordFingering } from '../types';
+import {
+  getAllChordNames,
+  getChordVoicings,
+  isOpenChordFingering,
+} from '../utils/chordDiagrams';
+import { playChordFingering } from '../utils/guitarAudio';
+
+interface Props {
+  isOpen: boolean;
+  customChords?: Record<string, ChordFingering>;
+  onClose: () => void;
+  onInsertChord?: (chordName: string) => void;
+  onSelectForEdit?: (chordName: string) => void;
+}
+
+const ROOTS = ['전체', 'C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
+
+const MiniChordSvg: React.FC<{ fingering: ChordFingering }> = ({ fingering }) => {
+  const baseFret = fingering.baseFret || 1;
+  return (
+    <svg viewBox="0 0 120 135" className="w-24 h-auto select-none">
+      {/* Open / Mute indicators */}
+      {fingering.frets.map((fret, i) => {
+        const x = 18 + i * 16;
+        if (fret === 'x') {
+          return (
+            <text key={i} x={x} y="14" textAnchor="middle" fill="#ef4444" fontSize="10" fontWeight="bold">
+              ✕
+            </text>
+          );
+        }
+        if (fret === 0) {
+          return <circle key={i} cx={x} cy="11" r="3.2" fill="none" stroke="#a1a1aa" strokeWidth="1.6" />;
+        }
+        return null;
+      })}
+
+      {/* Nut or base fret */}
+      <line
+        x1="18"
+        y1="22"
+        x2="98"
+        y2="22"
+        stroke={baseFret > 1 ? '#71717a' : '#ffffff'}
+        strokeWidth={baseFret > 1 ? 1.5 : 3}
+      />
+      {baseFret > 1 && (
+        <text x="8" y="36" fill="#38bdf8" fontSize="9" fontWeight="bold">
+          {baseFret}f
+        </text>
+      )}
+
+      {/* Fret lines */}
+      {[1, 2, 3, 4].map((f) => (
+        <line key={f} x1="18" y1={22 + f * 22} x2="98" y2={22 + f * 22} stroke="#52525b" strokeWidth="1" />
+      ))}
+
+      {/* String lines */}
+      {[0, 1, 2, 3, 4, 5].map((s) => (
+        <line key={s} x1={18 + s * 16} y1="22" x2={18 + s * 16} y2="110" stroke="#71717a" strokeWidth="1" />
+      ))}
+
+      {/* Barre */}
+      {fingering.barre && (
+        <rect
+          x={18 + (6 - fingering.barre.fromString) * 16 - 5}
+          y={22 + (fingering.barre.fret - baseFret + 0.5) * 22 - 5}
+          width={(fingering.barre.fromString - fingering.barre.toString) * 16 + 10}
+          height="10"
+          rx="5"
+          fill="#38bdf8"
+        />
+      )}
+
+      {/* Finger dots */}
+      {fingering.frets.map((fret, i) => {
+        if (typeof fret !== 'number' || fret === 0) return null;
+        const rel = fret - baseFret + 1;
+        if (rel < 1 || rel > 4) return null;
+        const x = 18 + i * 16;
+        const y = 22 + (rel - 0.5) * 22;
+        return <circle key={i} cx={x} cy={y} r="5.5" fill="#38bdf8" />;
+      })}
+    </svg>
+  );
+};
+
+export const ChordDictionaryModal: React.FC<Props> = ({
+  isOpen,
+  customChords,
+  onClose,
+  onInsertChord,
+  onSelectForEdit,
+}) => {
+  const [search, setSearch] = useState('');
+  const [selectedRoot, setSelectedRoot] = useState<(typeof ROOTS)[number]>('전체');
+  const [openOnly, setOpenOnly] = useState(false);
+  const [voicingIndexMap, setVoicingIndexMap] = useState<Record<string, number>>({});
+
+  const allChords = useMemo(() => {
+    const names = Array.from(new Set([...getAllChordNames(), ...Object.keys(customChords || {})]));
+    return names.filter((name) => {
+      if (selectedRoot !== '전체' && !name.startsWith(selectedRoot)) return false;
+      if (search.trim() && !name.toLowerCase().includes(search.trim().toLowerCase())) return false;
+      if (openOnly) {
+        const voicings = getChordVoicings(name);
+        const hasOpen = voicings.some((v) => isOpenChordFingering(v));
+        if (!hasOpen) return false;
+      }
+      return true;
+    });
+  }, [selectedRoot, search, openOnly, customChords]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between bg-zinc-900/90">
+          <div>
+            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              🎸 전체 코드 운지법 사전
+              <span className="text-xs font-normal px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                오픈 코드 &amp; 보이싱 지원
+              </span>
+            </h2>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              코드 다이어그램을 확인하고 소리를 들어보거나 악보에 바로 삽입할 수 있습니다.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Filters */}
+        <div className="px-5 py-3 border-b border-zinc-800 bg-zinc-950/50 flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[180px]">
+            <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="코드 검색 (예: F, Cadd9, Bm7)..."
+              className="w-full pl-9 pr-3 py-1.5 bg-zinc-900 border border-zinc-700 rounded-lg text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-sky-500"
+            />
+          </div>
+
+          <div className="flex items-center gap-1 flex-wrap">
+            {ROOTS.map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setSelectedRoot(r)}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                  selectedRoot === r
+                    ? 'bg-sky-600 text-white'
+                    : 'bg-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-700'
+                }`}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+
+          <label className="flex items-center gap-1.5 text-xs text-zinc-300 cursor-pointer select-none px-2.5 py-1.5 rounded-lg bg-zinc-800/80 border border-zinc-700">
+            <input
+              type="checkbox"
+              checked={openOnly}
+              onChange={(e) => setOpenOnly(e.target.checked)}
+              className="rounded accent-emerald-500"
+            />
+            <span>오픈 코드만</span>
+          </label>
+        </div>
+
+        {/* Grid */}
+        <div className="flex-1 overflow-y-auto p-5">
+          {allChords.length === 0 ? (
+            <div className="text-center py-12 text-zinc-500 text-sm">
+              조건에 맞는 코드가 없습니다.
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              {allChords.map((name) => {
+                const voicings = getChordVoicings(name);
+                const custom = customChords?.[name];
+                const idx = voicingIndexMap[name] ?? 0;
+                const activeFingering = custom || voicings[idx] || voicings[0];
+                if (!activeFingering) return null;
+
+                const isOpen = isOpenChordFingering(activeFingering);
+
+                return (
+                  <div
+                    key={name}
+                    className="bg-zinc-800/60 border border-zinc-700/70 rounded-xl p-3 flex flex-col items-center hover:border-zinc-500 transition-colors"
+                  >
+                    <div className="w-full flex items-center justify-between mb-1">
+                      <span className="font-bold text-base text-white">{name}</span>
+                      <div className="flex items-center gap-1">
+                        {isOpen && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-medium">
+                            Open
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => playChordFingering(activeFingering.frets, 28, 0.45)}
+                          className="p-1 rounded-md bg-zinc-700/70 hover:bg-amber-500/20 text-amber-400 transition-colors"
+                          title="소리 듣기"
+                        >
+                          <Volume2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <MiniChordSvg fingering={activeFingering} />
+
+                    {voicings.length > 1 && !custom && (
+                      <div className="w-full flex items-center justify-center gap-1 mt-1 flex-wrap">
+                        {voicings.map((v, vIdx) => (
+                          <button
+                            key={vIdx}
+                            type="button"
+                            onClick={() =>
+                              setVoicingIndexMap((prev) => ({ ...prev, [name]: vIdx }))
+                            }
+                            className={`px-1.5 py-0.5 rounded text-[10px] border transition-colors ${
+                              idx === vIdx
+                                ? 'bg-sky-500/20 text-sky-300 border-sky-500/50'
+                                : 'bg-zinc-900/60 text-zinc-400 border-zinc-700 hover:text-zinc-200'
+                            }`}
+                          >
+                            {v.label || `폼${vIdx + 1}`}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="w-full flex items-center gap-1.5 mt-2.5">
+                      {onInsertChord && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onInsertChord(name);
+                            onClose();
+                          }}
+                          className="flex-1 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center justify-center gap-1 transition-colors"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>삽입</span>
+                        </button>
+                      )}
+                      {onSelectForEdit && (
+                        <button
+                          type="button"
+                          onClick={() => onSelectForEdit(name)}
+                          className="p-1.5 rounded-lg bg-zinc-700 hover:bg-zinc-600 text-zinc-200 transition-colors"
+                          title="운지법 커스텀 설정"
+                        >
+                          <Sliders className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

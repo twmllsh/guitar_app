@@ -39,4 +39,6 @@ export interface ChordFingering {
   baseFret?: number;
   barre?: { fret: number; fromString: number; toString: number };
   fingers?: (number | null)[]; // 1=Index, 2=Middle, 3=Ring, 4=Pinky
+  label?: string; // Voicing label e.g. '기본 오픈', '약식 오픈', '바레 (1프렛)'
+  isOpen?: boolean; // Whether this voicing uses open strings
 }
