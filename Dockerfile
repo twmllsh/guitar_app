@@ -11,13 +11,18 @@ RUN npm install
 COPY . .
 RUN npm run build
 
-# Stage 2: Serve with Caddy
-FROM caddy:2-alpine
+# Stage 2: Serve static assets + lightweight JSON API
+FROM node:22-alpine
 
-# Copy built assets
-COPY --from=builder /app/dist /srv
+WORKDIR /app
 
-# Copy custom Caddy configuration
-COPY Caddyfile /etc/caddy/Caddyfile
+# Copy built assets and server
+COPY --from=builder /app/dist ./dist
+COPY server/index.js ./server/index.js
 
-EXPOSE 80 443
+ENV PORT=80
+ENV DATA_DIR=/data
+VOLUME ["/data"]
+
+EXPOSE 80
+CMD ["node", "server/index.js"]

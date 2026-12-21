@@ -107,11 +107,52 @@ export const App: React.FC = () => {
   };
 
   // Sync songs to localStorage
+  const hasLoadedServerRef = useRef(false);
+
+  // Load songs from server on mount (fallback to localStorage)
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/songs')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        if (data && Array.isArray(data.songs) && data.songs.length > 0) {
+          const existingIds = new Set(data.songs.map((s: Song) => s.id));
+          const newDefaults = DEFAULT_SONGS.filter((s) => !existingIds.has(s.id));
+          setSongs([...data.songs, ...newDefaults]);
+        } else if (data && data.songs === null) {
+          // Seed server on first run
+          fetch('/api/songs', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ songs }),
+          }).catch(() => {});
+        }
+      })
+      .catch(() => {
+        // Offline or Vite dev server without backend: silently use localStorage
+      })
+      .finally(() => {
+        if (!cancelled) hasLoadedServerRef.current = true;
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(songs));
     } catch (e) {
       console.error('Failed to save songs to localStorage', e);
+    }
+
+    if (hasLoadedServerRef.current) {
+      fetch('/api/songs', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ songs }),
+      }).catch(() => {});
     }
   }, [songs]);
 

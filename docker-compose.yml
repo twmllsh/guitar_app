@@ -7,6 +7,8 @@ services:
     restart: always
     ports:
       - "127.0.0.1:3000:80"   # 로컬 호스트 테스트용 포트
+    volumes:
+      - ./data:/data          # 서버 악보 데이터 영구 저장 볼륨
     networks:
       - caddy
     labels:
