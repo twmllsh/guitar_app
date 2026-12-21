@@ -4,12 +4,14 @@ import { Song, ParsedLine } from '../types';
 import { parseChordPro } from '../utils/chordProParser';
 import { transposeChordProContent, extractUniqueChords, transposeSingleChord, getPlayKey } from '../utils/chordUtils';
 import { playChordByName } from '../utils/guitarAudio';
+import { getChordFingering } from '../utils/chordDiagrams';
 
 interface Props {
   song: Song;
   semitones: number;
   fontSize: number;
   isTwoColumn: boolean;
+  showInlineFingering?: boolean;
   onChordClick: (chord: string) => void;
   onOpenKeySaveModal?: () => void;
   onOpenTabModal?: () => void;
@@ -20,6 +22,7 @@ export const ChordViewer: React.FC<Props> = ({
   semitones,
   fontSize,
   isTwoColumn,
+  showInlineFingering = false,
   onChordClick,
   onOpenKeySaveModal,
   onOpenTabModal,
@@ -166,6 +169,8 @@ export const ChordViewer: React.FC<Props> = ({
             onChordClick={onChordClick} 
             onPlayChord={handlePlayChord}
             playingChord={playingChord}
+            showInlineFingering={showInlineFingering}
+            customChords={song.customChords}
           />
         ))}
       </div>
@@ -178,7 +183,9 @@ const LineRenderer: React.FC<{
   onChordClick: (c: string) => void;
   onPlayChord: (c: string) => void;
   playingChord: string | null;
-}> = ({ line, onChordClick, onPlayChord, playingChord }) => {
+  showInlineFingering?: boolean;
+  customChords?: Song['customChords'];
+}> = ({ line, onChordClick, onPlayChord, playingChord, showInlineFingering, customChords }) => {
   if (line.type === 'empty') {
     return <div className="h-6" />;
   }
@@ -210,6 +217,15 @@ const LineRenderer: React.FC<{
                     >
                       {item.chord}
                     </button>
+                    {showInlineFingering && (() => {
+                      const f = getChordFingering(item.chord!, customChords);
+                      if (!f) return null;
+                      return (
+                        <span className="text-[0.68em] font-mono text-sky-400/90 bg-zinc-800/80 px-1 rounded border border-zinc-700/70">
+                          {f.frets.join('')}
+                        </span>
+                      );
+                    })()}
                     <button
                       type="button"
                       onClick={(e) => {

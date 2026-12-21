@@ -84,6 +84,13 @@ export const App: React.FC = () => {
   const [semitones, setSemitones] = useState<number>(0);
   const [fontSize, setFontSize] = useState<number>(17);
   const [isTwoColumn, setIsTwoColumn] = useState<boolean>(false);
+  const [showInlineFingering, setShowInlineFingering] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('guitar_app_show_inline_fingering') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [selectedChord, setSelectedChord] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -506,6 +513,7 @@ export const App: React.FC = () => {
                     semitones={semitones}
                     fontSize={fontSize}
                     isTwoColumn={isTwoColumn}
+                    showInlineFingering={showInlineFingering}
                     onChordClick={(chord) => setSelectedChord(chord)}
                     onOpenKeySaveModal={() => requireAuth(() => setIsKeySaveModalOpen(true))}
                     onOpenTabModal={() => setIsTabModalOpen(true)}
@@ -533,6 +541,16 @@ export const App: React.FC = () => {
             onChangeFontSize={(delta) => setFontSize((prev) => Math.min(28, Math.max(12, prev + delta)))}
             isTwoColumn={isTwoColumn}
             onToggleTwoColumn={() => setIsTwoColumn((prev) => !prev)}
+            showInlineFingering={showInlineFingering}
+            onToggleInlineFingering={() =>
+              setShowInlineFingering((prev) => {
+                const next = !prev;
+                try {
+                  localStorage.setItem('guitar_app_show_inline_fingering', String(next));
+                } catch {}
+                return next;
+              })
+            }
             onOpenKeySaveModal={() => requireAuth(() => setIsKeySaveModalOpen(true))}
           />
         )}

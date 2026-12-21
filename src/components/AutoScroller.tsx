@@ -8,7 +8,8 @@ import {
   Type, 
   Columns, 
   Minus,
-  Plus
+  Plus,
+  Grid3x3
 } from 'lucide-react';
 
 interface Props {
@@ -19,6 +20,8 @@ interface Props {
   onChangeFontSize: (delta: number) => void;
   isTwoColumn: boolean;
   onToggleTwoColumn: () => void;
+  showInlineFingering?: boolean;
+  onToggleInlineFingering?: () => void;
   onOpenKeySaveModal?: () => void;
 }
 
@@ -30,6 +33,8 @@ export const AutoScroller: React.FC<Props> = ({
   onChangeFontSize,
   isTwoColumn,
   onToggleTwoColumn,
+  showInlineFingering = false,
+  onToggleInlineFingering,
   onOpenKeySaveModal,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -309,6 +314,25 @@ export const AutoScroller: React.FC<Props> = ({
             {isTwoColumn ? "1단 세로 보기로 전환" : "와이드 2단 펼쳐보기 (책처럼 넓게 보기)"}
           </div>
         </div>
+
+        {/* Inline Fingering Toggle */}
+        {onToggleInlineFingering && (
+          <div className="relative group">
+            <button
+              onClick={onToggleInlineFingering}
+              className={`p-1.5 sm:p-2 rounded-xl transition-colors shrink-0 ${
+                showInlineFingering ? 'bg-sky-500/20 text-sky-400' : 'text-zinc-400 hover:text-white hover:bg-zinc-800'
+              }`}
+              title="코드 옆 운지법 표기 켜기/끄기"
+            >
+              <Grid3x3 className="w-4 h-4" />
+            </button>
+
+            <div className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-zinc-800 text-zinc-100 text-[11px] font-medium py-1 px-2.5 rounded-lg shadow-lg border border-zinc-700 whitespace-nowrap z-50">
+              {showInlineFingering ? "코드 옆 운지법 숨기기" : "코드 옆 운지법 함께 표기"}
+            </div>
+          </div>
+        )}
 
         {/* Screen Wake Lock Button (번개 아이콘) with Rich Tooltip */}
         <div className="relative group">
