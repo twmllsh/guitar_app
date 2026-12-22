@@ -36,6 +36,7 @@ export const SongEditor: React.FC<Props> = ({ song, onSave, onCancel }) => {
   const [showDictionary, setShowDictionary] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [editingChord, setEditingChord] = useState<string | null>(null);
+  const [returnToDictionary, setReturnToDictionary] = useState(false);
   const [rawTwoLineText, setRawTwoLineText] = useState('');
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -539,6 +540,7 @@ G       D/F#    Em7      C
         }}
         onSelectForEdit={(chord) => {
           setShowDictionary(false);
+          setReturnToDictionary(true);
           setEditingChord(chord);
         }}
       />
@@ -548,7 +550,13 @@ G       D/F#    Em7      C
         chordName={editingChord}
         currentKey={playKey}
         customChords={customChords}
-        onClose={() => setEditingChord(null)}
+        onClose={() => {
+          setEditingChord(null);
+          if (returnToDictionary) {
+            setReturnToDictionary(false);
+            setShowDictionary(true);
+          }
+        }}
         onSaveFingering={(chord, fingering) => {
           setCustomChords((prev) => ({ ...prev, [chord]: fingering }));
         }}
