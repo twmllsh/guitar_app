@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Volume2 } from 'lucide-react';
-import { Song, ParsedLine } from '../types';
+import { Song, ParsedLine, ChordFingering } from '../types';
 import { parseChordPro } from '../utils/chordProParser';
 import { transposeChordProContent, extractUniqueChords, transposeSingleChord, getPlayKey } from '../utils/chordUtils';
 import { playChordByName } from '../utils/guitarAudio';
@@ -178,6 +178,65 @@ export const ChordViewer: React.FC<Props> = ({
   );
 };
 
+const InlineChordDiagramSvg: React.FC<{ fingering: ChordFingering }> = ({ fingering }) => {
+  const baseFret = fingering.baseFret || 1;
+  return (
+    <svg viewBox="0 0 120 135" className="w-8 h-9 select-none shrink-0">
+      {fingering.frets.map((fret, i) => {
+        const x = 18 + i * 16;
+        if (fret === 'x') {
+          return (
+            <text key={i} x={x} y="14" textAnchor="middle" fill="#ef4444" fontSize="11" fontWeight="bold">
+              ✕
+            </text>
+          );
+        }
+        if (fret === 0) {
+          return <circle key={i} cx={x} cy="11" r="3.2" fill="none" stroke="#a1a1aa" strokeWidth="1.8" />;
+        }
+        return null;
+      })}
+      <line
+        x1="18"
+        y1="22"
+        x2="98"
+        y2="22"
+        stroke={baseFret > 1 ? '#71717a' : '#ffffff'}
+        strokeWidth={baseFret > 1 ? 1.5 : 3}
+      />
+      {baseFret > 1 && (
+        <text x="6" y="37" fill="#38bdf8" fontSize="10" fontWeight="bold">
+          {baseFret}f
+        </text>
+      )}
+      {[1, 2, 3, 4].map((f) => (
+        <line key={f} x1="18" y1={22 + f * 22} x2="98" y2={22 + f * 22} stroke="#52525b" strokeWidth="1.2" />
+      ))}
+      {[0, 1, 2, 3, 4, 5].map((s) => (
+        <line key={s} x1={18 + s * 16} y1="22" x2={18 + s * 16} y2="110" stroke="#71717a" strokeWidth="1.2" />
+      ))}
+      {fingering.barre && (
+        <rect
+          x={18 + (6 - fingering.barre.fromString) * 16 - 5}
+          y={22 + (fingering.barre.fret - baseFret + 0.5) * 22 - 5}
+          width={(fingering.barre.fromString - fingering.barre.toString) * 16 + 10}
+          height="10"
+          rx="5"
+          fill="#38bdf8"
+        />
+      )}
+      {fingering.frets.map((fret, i) => {
+        if (typeof fret !== 'number' || fret === 0) return null;
+        const rel = fret - baseFret + 1;
+        if (rel < 1 || rel > 4) return null;
+        const x = 18 + i * 16;
+        const y = 22 + (rel - 0.5) * 22;
+        return <circle key={i} cx={x} cy={y} r="6" fill="#38bdf8" />;
+      })}
+    </svg>
+  );
+};
+
 const LineRenderer: React.FC<{
   line: ParsedLine;
   onChordClick: (c: string) => void;
@@ -206,7 +265,7 @@ const LineRenderer: React.FC<{
           return (
             <div key={itemIdx} className="inline-flex flex-col group relative mr-0.5">
               {/* Chord Line (Top) */}
-              <div className="h-6 select-none flex items-center">
+              <div className={`${showInlineFingering ? 'min-h-10 items-end' : 'h-6 items-center'} select-none flex`}>
                 {item.chord ? (
                   <div className="inline-flex items-center gap-0.5 group/chord">
                     <button
@@ -221,9 +280,14 @@ const LineRenderer: React.FC<{
                       const f = getChordFingering(item.chord!, customChords);
                       if (!f) return null;
                       return (
-                        <span className="text-[0.68em] font-mono text-sky-400/90 bg-zinc-800/80 px-1 rounded border border-zinc-700/70">
-                          {f.frets.join('')}
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onChordClick(item.chord!)}
+                          className="inline-flex items-center p-0.5 rounded bg-zinc-900/80 border border-zinc-700/70 hover:border-sky-500/60 transition-colors"
+                          title={`[${item.chord}] 운지법 수정`}
+                        >
+                          <InlineChordDiagramSvg fingering={f} />
+                        </button>
                       );
                     })()}
                     <button
