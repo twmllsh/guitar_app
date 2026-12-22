@@ -20,8 +20,8 @@ interface Props {
   onChangeFontSize: (delta: number) => void;
   isTwoColumn: boolean;
   onToggleTwoColumn: () => void;
-  showInlineFingering?: boolean;
-  onToggleInlineFingering?: () => void;
+  fingeringDisplayMode?: 'none' | 'top' | 'inline';
+  onCycleFingeringMode?: () => void;
   onOpenKeySaveModal?: () => void;
 }
 
@@ -33,8 +33,8 @@ export const AutoScroller: React.FC<Props> = ({
   onChangeFontSize,
   isTwoColumn,
   onToggleTwoColumn,
-  showInlineFingering = false,
-  onToggleInlineFingering,
+  fingeringDisplayMode = 'none',
+  onCycleFingeringMode,
   onOpenKeySaveModal,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -315,21 +315,34 @@ export const AutoScroller: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Inline Fingering Toggle */}
-        {onToggleInlineFingering && (
+        {/* Fingering Display Mode Toggle (none -> top -> inline) */}
+        {onCycleFingeringMode && (
           <div className="relative group">
             <button
-              onClick={onToggleInlineFingering}
-              className={`p-1.5 sm:p-2 rounded-xl transition-colors shrink-0 ${
-                showInlineFingering ? 'bg-sky-500/20 text-sky-400' : 'text-zinc-400 hover:text-white hover:bg-zinc-800'
+              onClick={onCycleFingeringMode}
+              className={`p-1.5 sm:p-2 rounded-xl transition-colors shrink-0 flex items-center gap-1 ${
+                fingeringDisplayMode === 'top'
+                  ? 'bg-emerald-500/20 text-emerald-400'
+                  : fingeringDisplayMode === 'inline'
+                  ? 'bg-sky-500/20 text-sky-400'
+                  : 'text-zinc-400 hover:text-white hover:bg-zinc-800'
               }`}
-              title="코드 옆 운지법 표기 켜기/끄기"
+              title="운지법 표기 방식 전환 (꺼짐 / 상단 나열 / 가사 옆)"
             >
               <Grid3x3 className="w-4 h-4" />
+              {fingeringDisplayMode !== 'none' && (
+                <span className="text-[10px] font-bold hidden sm:inline">
+                  {fingeringDisplayMode === 'top' ? '상단' : '가사옆'}
+                </span>
+              )}
             </button>
 
             <div className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-zinc-800 text-zinc-100 text-[11px] font-medium py-1 px-2.5 rounded-lg shadow-lg border border-zinc-700 whitespace-nowrap z-50">
-              {showInlineFingering ? "코드 옆 운지법 숨기기" : "코드 옆 운지법 함께 표기"}
+              {fingeringDisplayMode === 'none'
+                ? '운지법 표기: 꺼짐 (클릭: 상단 나열)'
+                : fingeringDisplayMode === 'top'
+                ? '운지법 표기: 상단 나열 (클릭: 가사 옆)'
+                : '운지법 표기: 가사 옆 (클릭: 끄기)'}
             </div>
           </div>
         )}

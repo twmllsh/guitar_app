@@ -420,3 +420,11 @@ export function getAllChordNames(): string[] {
   const customNames = Object.keys(getGlobalCustomVoicings());
   return Array.from(new Set([...Object.keys(CHORD_DATABASE), ...customNames]));
 }
+
+export function hasChordInDictionary(chordName: string): boolean {
+  const clean = chordName.trim();
+  if (!clean) return false;
+  if (CHORD_DATABASE[clean]) return true;
+  const custom = getGlobalCustomVoicings();
+  return Boolean(custom[clean] && custom[clean].length > 0);
+}

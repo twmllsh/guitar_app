@@ -84,11 +84,14 @@ export const App: React.FC = () => {
   const [semitones, setSemitones] = useState<number>(0);
   const [fontSize, setFontSize] = useState<number>(17);
   const [isTwoColumn, setIsTwoColumn] = useState<boolean>(false);
-  const [showInlineFingering, setShowInlineFingering] = useState<boolean>(() => {
+  const [fingeringDisplayMode, setFingeringDisplayMode] = useState<'none' | 'top' | 'inline'>(() => {
     try {
-      return localStorage.getItem('guitar_app_show_inline_fingering') === 'true';
+      const saved = localStorage.getItem('guitar_app_fingering_display_mode');
+      if (saved === 'top' || saved === 'inline' || saved === 'none') return saved;
+      if (localStorage.getItem('guitar_app_show_inline_fingering') === 'true') return 'inline';
+      return 'none';
     } catch {
-      return false;
+      return 'none';
     }
   });
   const [selectedChord, setSelectedChord] = useState<string | null>(null);
@@ -554,7 +557,7 @@ export const App: React.FC = () => {
                     semitones={semitones}
                     fontSize={fontSize}
                     isTwoColumn={isTwoColumn}
-                    showInlineFingering={showInlineFingering}
+                    fingeringDisplayMode={fingeringDisplayMode}
                     onChordClick={(chord) => setSelectedChord(chord)}
                     onOpenKeySaveModal={() => requireAuth(() => setIsKeySaveModalOpen(true))}
                     onOpenTabModal={() => setIsTabModalOpen(true)}
@@ -582,12 +585,12 @@ export const App: React.FC = () => {
             onChangeFontSize={(delta) => setFontSize((prev) => Math.min(28, Math.max(12, prev + delta)))}
             isTwoColumn={isTwoColumn}
             onToggleTwoColumn={() => setIsTwoColumn((prev) => !prev)}
-            showInlineFingering={showInlineFingering}
-            onToggleInlineFingering={() =>
-              setShowInlineFingering((prev) => {
-                const next = !prev;
+            fingeringDisplayMode={fingeringDisplayMode}
+            onCycleFingeringMode={() =>
+              setFingeringDisplayMode((prev) => {
+                const next = prev === 'none' ? 'top' : prev === 'top' ? 'inline' : 'none';
                 try {
-                  localStorage.setItem('guitar_app_show_inline_fingering', String(next));
+                  localStorage.setItem('guitar_app_fingering_display_mode', next);
                 } catch {}
                 return next;
               })

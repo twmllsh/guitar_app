@@ -4,14 +4,14 @@ import { Song, ParsedLine, ChordFingering } from '../types';
 import { parseChordPro } from '../utils/chordProParser';
 import { transposeChordProContent, extractUniqueChords, transposeSingleChord, getPlayKey } from '../utils/chordUtils';
 import { playChordByName } from '../utils/guitarAudio';
-import { getChordFingering } from '../utils/chordDiagrams';
+import { getChordFingering, hasChordInDictionary } from '../utils/chordDiagrams';
 
 interface Props {
   song: Song;
   semitones: number;
   fontSize: number;
   isTwoColumn: boolean;
-  showInlineFingering?: boolean;
+  fingeringDisplayMode?: 'none' | 'top' | 'inline';
   onChordClick: (chord: string) => void;
   onOpenKeySaveModal?: () => void;
   onOpenTabModal?: () => void;
@@ -22,7 +22,7 @@ export const ChordViewer: React.FC<Props> = ({
   semitones,
   fontSize,
   isTwoColumn,
-  showInlineFingering = false,
+  fingeringDisplayMode = 'none',
   onChordClick,
   onOpenKeySaveModal,
   onOpenTabModal,
@@ -155,6 +155,38 @@ export const ChordViewer: React.FC<Props> = ({
         )}
       </div>
 
+      {/* Top Chord Diagrams Bar (when fingeringDisplayMode === 'top') */}
+      {fingeringDisplayMode === 'top' && uniqueChords.length > 0 && (
+        <div className="mb-6 p-3.5 bg-zinc-900/80 border border-zinc-800 rounded-2xl">
+          <div className="text-xs font-semibold text-zinc-400 mb-2.5 flex items-center justify-between">
+            <span>이 곡에 사용된 코드 운지법</span>
+            {semitones !== 0 && (
+              <span className="text-[11px] text-amber-400/90">조옮김됨 (사전에 있는 코드만 표시)</span>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            {uniqueChords
+              .filter((chord) => (semitones !== 0 ? hasChordInDictionary(chord) : true))
+              .map((chord) => {
+                const f = getChordFingering(chord, semitones === 0 ? song.customChords : undefined);
+                if (!f) return null;
+                return (
+                  <button
+                    key={chord}
+                    type="button"
+                    onClick={() => onChordClick(chord)}
+                    className="flex flex-col items-center p-2 rounded-xl bg-zinc-950/70 border border-zinc-800 hover:border-emerald-500/50 transition-colors"
+                    title={`[${chord}] 운지법 자세히 보기`}
+                  >
+                    <span className="text-xs font-bold text-emerald-400 mb-1">{chord}</span>
+                    <InlineChordDiagramSvg fingering={f} />
+                  </button>
+                );
+              })}
+          </div>
+        </div>
+      )}
+
       {/* Sheet Content Area */}
       <div 
         className={`transition-all duration-150 ${
@@ -169,8 +201,8 @@ export const ChordViewer: React.FC<Props> = ({
             onChordClick={onChordClick} 
             onPlayChord={handlePlayChord}
             playingChord={playingChord}
-            showInlineFingering={showInlineFingering}
-            customChords={song.customChords}
+            showInlineFingering={fingeringDisplayMode === 'inline'}
+            customChords={semitones === 0 ? song.customChords : undefined}
           />
         ))}
       </div>
