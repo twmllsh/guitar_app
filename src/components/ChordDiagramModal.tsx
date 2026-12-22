@@ -1,7 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, Edit2, RotateCcw, Check, Sparkles, Sliders, Replace, Music, Volume2 } from 'lucide-react';
+import { X, Edit2, RotateCcw, Check, Sparkles, Sliders, Replace, Music, Volume2, Trash2 } from 'lucide-react';
 import { ChordFingering } from '../types';
-import { getChordFingering, createDefaultFingering, getChordVoicings, isOpenChordFingering, saveGlobalCustomVoicing } from '../utils/chordDiagrams';
+import {
+  getChordFingering,
+  createDefaultFingering,
+  getChordVoicings,
+  getBuiltInVoicingCount,
+  isOpenChordFingering,
+  saveGlobalCustomVoicing,
+  deleteGlobalCustomVoicing,
+  renameGlobalCustomVoicing,
+} from '../utils/chordDiagrams';
 import { getDiatonicChords } from '../utils/chordUtils';
 import { playChordFingering, playGuitarString } from '../utils/guitarAudio';
 
@@ -39,6 +48,7 @@ export const ChordDiagramModal: React.FC<Props> = ({
   const [showReplaceForm, setShowReplaceForm] = useState(false);
   const [isPlayingSound, setIsPlayingSound] = useState(false);
   const [saveAsOpenGlobal, setSaveAsOpenGlobal] = useState(false);
+  const [voicingRefreshTick, setVoicingRefreshTick] = useState(0);
 
   const handlePlayChordSound = () => {
     setIsPlayingSound(true);
@@ -47,7 +57,8 @@ export const ChordDiagramModal: React.FC<Props> = ({
     setTimeout(() => setIsPlayingSound(false), 1200);
   };
 
-  const voicings = useMemo(() => getChordVoicings(chordName), [chordName]);
+  const voicings = useMemo(() => getChordVoicings(chordName), [chordName, voicingRefreshTick]);
+  const builtInCount = useMemo(() => getBuiltInVoicingCount(chordName), [chordName]);
 
   const handleSelectVoicing = (v: ChordFingering) => {
     setEditableFrets([...v.frets]);
@@ -204,20 +215,52 @@ export const ChordDiagramModal: React.FC<Props> = ({
                   JSON.stringify(editableFrets) === JSON.stringify(v.frets) &&
                   editableBaseFret === (v.baseFret || 1);
                 const openBadge = isOpenChordFingering(v);
+                const isCustomGlobal = idx >= builtInCount;
+                const customGlobalIndex = idx - builtInCount;
                 return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => handleSelectVoicing(v)}
-                    className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
-                      isSelected
-                        ? 'bg-sky-500/20 text-sky-300 border-sky-500/50'
-                        : 'bg-zinc-900/60 text-zinc-400 border-zinc-700 hover:text-zinc-200 hover:border-zinc-500'
-                    }`}
-                  >
-                    {v.label || `폼 ${idx + 1}`}
-                    {openBadge && <span className="ml-1 text-[9px] text-emerald-400">Open</span>}
-                  </button>
+                  <div key={idx} className="inline-flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectVoicing(v)}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+                        isSelected
+                          ? 'bg-sky-500/20 text-sky-300 border-sky-500/50'
+                          : 'bg-zinc-900/60 text-zinc-400 border-zinc-700 hover:text-zinc-200 hover:border-zinc-500'
+                      }`}
+                    >
+                      {v.label || `폼 ${idx + 1}`}
+                      {openBadge && <span className="ml-1 text-[9px] text-emerald-400">Open</span>}
+                    </button>
+                    {isCustomGlobal && isSelected && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextName = window.prompt(`"${chordName}" 운지법의 새 코드명을 입력하세요:`, chordName);
+                            if (nextName && nextName.trim() && nextName.trim() !== chordName) {
+                              renameGlobalCustomVoicing(chordName, customGlobalIndex, nextName.trim());
+                              setVoicingRefreshTick((t) => t + 1);
+                            }
+                          }}
+                          className="p-1 rounded bg-zinc-700 hover:bg-sky-600/40 text-sky-300 transition-colors"
+                          title="이 커스텀 운지법의 코드명 변경"
+                        >
+                          <Edit2 className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            deleteGlobalCustomVoicing(chordName, customGlobalIndex);
+                            setVoicingRefreshTick((t) => t + 1);
+                          }}
+                          className="p-1 rounded bg-zinc-700 hover:bg-red-600/40 text-red-300 transition-colors"
+                          title="이 커스텀 운지법 삭제"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </>
+                    )}
+                  </div>
                 );
               })}
             </div>
