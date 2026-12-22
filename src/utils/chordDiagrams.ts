@@ -268,8 +268,15 @@ export function saveGlobalCustomVoicing(chordName: string, fingering: ChordFinge
   if (!clean) return;
   const all = getGlobalCustomVoicings();
   const list = all[clean] ? [...all[clean]] : [];
-  list.push({ ...fingering, chord: clean });
-  all[clean] = list;
+  const isDuplicate = list.some(
+    (v) =>
+      JSON.stringify(v.frets) === JSON.stringify(fingering.frets) &&
+      (v.baseFret || 1) === (fingering.baseFret || 1)
+  );
+  if (!isDuplicate) {
+    list.push({ ...fingering, chord: clean });
+    all[clean] = list;
+  }
   try {
     localStorage.setItem(GLOBAL_CUSTOM_VOICINGS_KEY, JSON.stringify(all));
   } catch (e) {

@@ -34,6 +34,7 @@ export const SongEditor: React.FC<Props> = ({ song, onSave, onCancel }) => {
   const [showAiModal, setShowAiModal] = useState(false);
   const [showConverter, setShowConverter] = useState(false);
   const [showDictionary, setShowDictionary] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [editingChord, setEditingChord] = useState<string | null>(null);
   const [rawTwoLineText, setRawTwoLineText] = useState('');
 
@@ -330,6 +331,16 @@ export const SongEditor: React.FC<Props> = ({ song, onSave, onCancel }) => {
             [ ]
           </button>
 
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setShowHelp(true)}
+            title="ChordPro 문법 및 에디터 사용법 보기"
+            className="p-1.5 text-xs font-bold bg-zinc-900 hover:bg-amber-500/20 text-amber-400 border border-zinc-700 hover:border-amber-500/40 rounded-lg shrink-0 transition-colors"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+          </button>
+
           <div className="h-4 w-px bg-zinc-700 mx-1 shrink-0" />
 
           {/* Batch Transpose Tools */}
@@ -355,6 +366,53 @@ export const SongEditor: React.FC<Props> = ({ song, onSave, onCancel }) => {
             </button>
           </div>
         </div>
+
+        {/* Row 2: Used Chords & Custom Fingerings for quick repeated insertion */}
+        {(usedChords.length > 0 || Object.keys(customChords).length > 0) && (
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-thin pt-1.5 border-t border-zinc-700/60">
+            <span className="text-[11px] text-sky-400 font-semibold px-1 shrink-0">
+              사용한 코드:
+            </span>
+            {Array.from(new Set([...Object.keys(customChords), ...usedChords])).map((chord) => {
+              const custom = customChords[chord];
+              const isOpen = custom?.isOpen;
+              return (
+                <div
+                  key={chord}
+                  className={`inline-flex items-center rounded-lg border text-xs shrink-0 overflow-hidden ${
+                    custom
+                      ? 'bg-sky-950/60 border-sky-500/50 text-sky-200'
+                      : 'bg-zinc-900 border-zinc-700 text-zinc-300'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => insertChord(chord)}
+                    title={`[${chord}] 코드 반복 삽입`}
+                    className="px-2 py-1 font-bold hover:bg-sky-600/30 transition-colors flex items-center gap-1"
+                  >
+                    <span>{chord}</span>
+                    {isOpen && (
+                      <span className="text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300 font-medium">
+                        Open
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => setEditingChord(chord)}
+                    title={`[${chord}] 운지법 설정`}
+                    className="px-1.5 py-1 border-l border-zinc-700/70 hover:bg-zinc-700/60 text-zinc-400 hover:text-white transition-colors"
+                  >
+                    <Sliders className="w-3 h-3" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Row 2: Common Extensions, Slash Chords & Used Chords */}
         <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-thin pt-1 border-t border-zinc-800/80">
@@ -502,6 +560,71 @@ G       D/F#    Em7      C
           });
         }}
       />
+
+      {/* ChordPro Syntax & Editor Help Modal */}
+      {showHelp && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setShowHelp(false)}
+        >
+          <div
+            className="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-lg p-5 shadow-2xl space-y-4 text-sm text-zinc-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <HelpCircle className="w-4 h-4 text-amber-400" />
+                <span>코드 편집기 (ChordPro) 사용법</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowHelp(false)}
+                className="text-zinc-400 hover:text-white text-xs px-2 py-1 rounded bg-zinc-800"
+              >
+                닫기
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs leading-relaxed">
+              <div className="bg-zinc-950/70 border border-zinc-800 rounded-xl p-3 space-y-1.5">
+                <div className="font-bold text-emerald-400">1. 코드 &amp; 가사 입력</div>
+                <p className="text-zinc-300">
+                  코드가 들어갈 음절 바로 앞에 대괄호 <code className="text-amber-300">[코드]</code>를 넣습니다.
+                </p>
+                <pre className="bg-zinc-900 p-2 rounded-lg text-zinc-300 font-mono overflow-x-auto">
+{`[G]동해물과 [D]백두산이 [Em]마르고 닳도[C]록`}
+                </pre>
+              </div>
+
+              <div className="bg-zinc-950/70 border border-zinc-800 rounded-xl p-3 space-y-1.5">
+                <div className="font-bold text-sky-400">2. 섹션 &amp; 코멘트 태그</div>
+                <p className="text-zinc-300">인트로, 후렴, 간주 등 구역을 나눌 때 사용합니다.</p>
+                <div className="grid grid-cols-1 gap-1 font-mono text-[11px] text-zinc-300 bg-zinc-900 p-2 rounded-lg">
+                  <div><span className="text-sky-300">{`{comment: [Intro]}`}</span> 또는 <span className="text-sky-300">{`{c: [Chorus]}`}</span></div>
+                  <div><span className="text-sky-300">{`{comment: [Verse 1]}`}</span> / <span className="text-sky-300">{`{comment: [Bridge]}`}</span></div>
+                </div>
+              </div>
+
+              <div className="bg-zinc-950/70 border border-zinc-800 rounded-xl p-3 space-y-1.5">
+                <div className="font-bold text-purple-400">3. 곡 정보 메타데이터 태그 (선택)</div>
+                <div className="font-mono text-[11px] text-zinc-300 bg-zinc-900 p-2 rounded-lg space-y-0.5">
+                  <div><span className="text-purple-300">{`{title: 곡 제목}`}</span> · <span className="text-purple-300">{`{artist: 가수}`}</span></div>
+                  <div><span className="text-purple-300">{`{key: G}`}</span> · <span className="text-purple-300">{`{capo: 2}`}</span> · <span className="text-purple-300">{`{tempo: 92}`}</span></div>
+                </div>
+              </div>
+
+              <div className="bg-zinc-950/70 border border-zinc-800 rounded-xl p-3 space-y-1">
+                <div className="font-bold text-amber-400">4. 에디터 편의 기능</div>
+                <ul className="list-disc list-inside text-zinc-300 space-y-0.5">
+                  <li><strong>코드 사전</strong>: 오픈 코드/보이싱 선택 삽입 및 나만의 폼 추가</li>
+                  <li><strong>사용한 코드</strong>: 본문에 넣은 코드를 클릭해 반복 삽입 및 운지법 수정</li>
+                  <li><strong>일반 악보 변환</strong>: 윗줄 코드/아랫줄 가사 텍스트를 1초 만에 변환</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -108,6 +108,7 @@ export const ChordDictionaryModal: React.FC<Props> = ({
   const [newVoicingLabel, setNewVoicingLabel] = useState('');
   const [newFrets, setNewFrets] = useState<(number | 'x')[]>(['x', 0, 2, 2, 1, 0]);
   const [newBaseFret, setNewBaseFret] = useState(1);
+  const [newIsOpen, setNewIsOpen] = useState(true);
 
   const handleToggleCreatorOpenMute = (strIdx: number) => {
     const next = [...newFrets];
@@ -136,13 +137,12 @@ export const ChordDictionaryModal: React.FC<Props> = ({
   const handleSaveNewChord = () => {
     const cleanName = newChordName.trim();
     if (!cleanName) return;
-    const hasOpen = newFrets.some((f) => f === 0);
     saveGlobalCustomVoicing(cleanName, {
       chord: cleanName,
       frets: [...newFrets],
       baseFret: newBaseFret,
-      label: newVoicingLabel.trim() || (hasOpen ? '내 오픈 폼' : '내 커스텀 폼'),
-      isOpen: hasOpen,
+      label: newVoicingLabel.trim() || (newIsOpen ? '오픈 코드' : '커스텀 폼'),
+      isOpen: newIsOpen,
     });
     setShowCreator(false);
     setNewChordName('');
@@ -284,6 +284,15 @@ export const ChordDictionaryModal: React.FC<Props> = ({
                 >
                   +
                 </button>
+                <label className="flex items-center gap-1 ml-2 text-emerald-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={newIsOpen}
+                    onChange={(e) => setNewIsOpen(e.target.checked)}
+                    className="rounded accent-emerald-500"
+                  />
+                  <span>오픈 코드로 등록</span>
+                </label>
                 <button
                   type="button"
                   onClick={() => playChordFingering(newFrets, 28, 0.45)}
@@ -355,8 +364,11 @@ export const ChordDictionaryModal: React.FC<Props> = ({
               {allChords.map((name) => {
                 const voicings = getChordVoicings(name);
                 const custom = customChords?.[name];
-                const idx = voicingIndexMap[name] ?? 0;
-                const activeFingering = custom || voicings[idx] || voicings[0];
+                const idx = voicingIndexMap[name];
+                const activeFingering =
+                  typeof idx === 'number'
+                    ? voicings[idx] || voicings[0]
+                    : custom || voicings[0];
                 if (!activeFingering) return null;
 
                 const isOpen = isOpenChordFingering(activeFingering);
@@ -387,24 +399,29 @@ export const ChordDictionaryModal: React.FC<Props> = ({
 
                     <MiniChordSvg fingering={activeFingering} />
 
-                    {voicings.length > 1 && !custom && (
+                    {voicings.length > 1 && (
                       <div className="w-full flex items-center justify-center gap-1 mt-1 flex-wrap">
-                        {voicings.map((v, vIdx) => (
-                          <button
-                            key={vIdx}
-                            type="button"
-                            onClick={() =>
-                              setVoicingIndexMap((prev) => ({ ...prev, [name]: vIdx }))
-                            }
-                            className={`px-1.5 py-0.5 rounded text-[10px] border transition-colors ${
-                              idx === vIdx
-                                ? 'bg-sky-500/20 text-sky-300 border-sky-500/50'
-                                : 'bg-zinc-900/60 text-zinc-400 border-zinc-700 hover:text-zinc-200'
-                            }`}
-                          >
-                            {v.label || `폼${vIdx + 1}`}
-                          </button>
-                        ))}
+                        {voicings.map((v, vIdx) => {
+                          const isSelected =
+                            JSON.stringify(activeFingering.frets) === JSON.stringify(v.frets) &&
+                            (activeFingering.baseFret || 1) === (v.baseFret || 1);
+                          return (
+                            <button
+                              key={vIdx}
+                              type="button"
+                              onClick={() =>
+                                setVoicingIndexMap((prev) => ({ ...prev, [name]: vIdx }))
+                              }
+                              className={`px-1.5 py-0.5 rounded text-[10px] border transition-colors ${
+                                isSelected
+                                  ? 'bg-sky-500/20 text-sky-300 border-sky-500/50'
+                                  : 'bg-zinc-900/60 text-zinc-400 border-zinc-700 hover:text-zinc-200'
+                              }`}
+                            >
+                              {v.label || `폼${vIdx + 1}`}
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
 
@@ -422,6 +439,21 @@ export const ChordDictionaryModal: React.FC<Props> = ({
                           <span>삽입</span>
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewChordName(name);
+                          setNewVoicingLabel('');
+                          setNewFrets([...activeFingering.frets]);
+                          setNewBaseFret(activeFingering.baseFret || 1);
+                          setNewIsOpen(isOpenChordFingering(activeFingering));
+                          setShowCreator(true);
+                        }}
+                        className="px-2 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold transition-colors"
+                        title="이 코드의 다른 운지법 추가"
+                      >
+                        +폼
+                      </button>
                       {onSelectForEdit && (
                         <button
                           type="button"

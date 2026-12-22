@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Edit2, RotateCcw, Check, Sparkles, Sliders, Replace, Music, Volume2 } from 'lucide-react';
 import { ChordFingering } from '../types';
-import { getChordFingering, createDefaultFingering, getChordVoicings, isOpenChordFingering } from '../utils/chordDiagrams';
+import { getChordFingering, createDefaultFingering, getChordVoicings, isOpenChordFingering, saveGlobalCustomVoicing } from '../utils/chordDiagrams';
 import { getDiatonicChords } from '../utils/chordUtils';
 import { playChordFingering, playGuitarString } from '../utils/guitarAudio';
 
@@ -38,6 +38,7 @@ export const ChordDiagramModal: React.FC<Props> = ({
   const [replacementName, setReplacementName] = useState(chordName);
   const [showReplaceForm, setShowReplaceForm] = useState(false);
   const [isPlayingSound, setIsPlayingSound] = useState(false);
+  const [saveAsOpenGlobal, setSaveAsOpenGlobal] = useState(false);
 
   const handlePlayChordSound = () => {
     setIsPlayingSound(true);
@@ -116,13 +117,19 @@ export const ChordDiagramModal: React.FC<Props> = ({
   };
 
   const handleSave = () => {
+    const hasOpen = editableFrets.some((f) => f === 0);
+    const updated: ChordFingering = {
+      chord: chordName,
+      frets: editableFrets,
+      baseFret: editableBaseFret > 1 ? editableBaseFret : undefined,
+      fingers: editableFingers,
+      isOpen: saveAsOpenGlobal || hasOpen,
+      label: saveAsOpenGlobal ? '내 오픈 코드' : undefined,
+    };
+    if (saveAsOpenGlobal) {
+      saveGlobalCustomVoicing(chordName, updated);
+    }
     if (onSaveFingering) {
-      const updated: ChordFingering = {
-        chord: chordName,
-        frets: editableFrets,
-        baseFret: editableBaseFret > 1 ? editableBaseFret : undefined,
-        fingers: editableFingers,
-      };
       onSaveFingering(chordName, updated);
       setIsEditing(false);
     }
@@ -217,9 +224,20 @@ export const ChordDiagramModal: React.FC<Props> = ({
           )}
 
           {isEditing && (
-            <p className="text-xs text-amber-300 mt-2">
-              💡 프렛 칸이나 줄 머리를 터치하면 각 줄의 소리가 나며 원하는 운지로 수정됩니다.
-            </p>
+            <div className="mt-2 space-y-1.5">
+              <p className="text-xs text-amber-300">
+                💡 프렛 칸이나 줄 머리를 터치하면 각 줄의 소리가 나며 원하는 운지로 수정됩니다.
+              </p>
+              <label className="inline-flex items-center gap-1.5 text-[11px] text-emerald-300 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={saveAsOpenGlobal}
+                  onChange={(e) => setSaveAsOpenGlobal(e.target.checked)}
+                  className="rounded accent-emerald-500"
+                />
+                <span>오픈 코드(Open)로 전역 사전에도 함께 저장</span>
+              </label>
+            </div>
           )}
         </div>
 
