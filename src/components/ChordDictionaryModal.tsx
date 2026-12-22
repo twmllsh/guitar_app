@@ -1,11 +1,14 @@
 import React, { useState, useMemo } from 'react';
-import { X, Search, Volume2, Plus, Sliders } from 'lucide-react';
+import { X, Search, Volume2, Plus, Sliders, Trash2, Edit2 } from 'lucide-react';
 import { ChordFingering } from '../types';
 import {
   getAllChordNames,
   getChordVoicings,
+  getBuiltInVoicingCount,
   isOpenChordFingering,
   saveGlobalCustomVoicing,
+  deleteGlobalCustomVoicing,
+  renameGlobalCustomVoicing,
 } from '../utils/chordDiagrams';
 import { playChordFingering, playGuitarString } from '../utils/guitarAudio';
 
@@ -363,13 +366,18 @@ export const ChordDictionaryModal: React.FC<Props> = ({
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               {allChords.map((name) => {
                 const voicings = getChordVoicings(name);
+                const builtInCount = getBuiltInVoicingCount(name);
                 const custom = customChords?.[name];
                 const idx = voicingIndexMap[name];
+                const selectedIdx = typeof idx === 'number' ? idx : 0;
                 const activeFingering =
                   typeof idx === 'number'
                     ? voicings[idx] || voicings[0]
                     : custom || voicings[0];
                 if (!activeFingering) return null;
+
+                const isCustomGlobalSelected = selectedIdx >= builtInCount;
+                const customGlobalIndex = selectedIdx - builtInCount;
 
                 const isOpen = isOpenChordFingering(activeFingering);
 
@@ -454,6 +462,37 @@ export const ChordDictionaryModal: React.FC<Props> = ({
                       >
                         +폼
                       </button>
+                      {isCustomGlobalSelected && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextName = window.prompt(`"${name}" 운지법의 새 코드명을 입력하세요:`, name);
+                              if (nextName && nextName.trim() && nextName.trim() !== name) {
+                                renameGlobalCustomVoicing(name, customGlobalIndex, nextName.trim());
+                                setVoicingIndexMap((prev) => ({ ...prev, [name]: 0 }));
+                                setRefreshTick((t) => t + 1);
+                              }
+                            }}
+                            className="p-1.5 rounded-lg bg-zinc-700 hover:bg-sky-600/40 text-sky-300 transition-colors"
+                            title="선택한 커스텀 운지법의 코드명 변경"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              deleteGlobalCustomVoicing(name, customGlobalIndex);
+                              setVoicingIndexMap((prev) => ({ ...prev, [name]: 0 }));
+                              setRefreshTick((t) => t + 1);
+                            }}
+                            className="p-1.5 rounded-lg bg-zinc-700 hover:bg-red-600/40 text-red-300 transition-colors"
+                            title="선택한 커스텀 운지법 삭제"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
                       {onSelectForEdit && (
                         <button
                           type="button"

@@ -297,6 +297,37 @@ export function deleteGlobalCustomVoicing(chordName: string, customIndex: number
   }
 }
 
+export function renameGlobalCustomVoicing(
+  oldChordName: string,
+  customIndex: number,
+  newChordName: string
+): void {
+  const oldClean = oldChordName.trim();
+  const newClean = newChordName.trim();
+  if (!oldClean || !newClean || oldClean === newClean) return;
+  const all = getGlobalCustomVoicings();
+  const list = all[oldClean];
+  if (!list || !list[customIndex]) return;
+
+  const target = { ...list[customIndex], chord: newClean };
+  all[oldClean] = list.filter((_, idx) => idx !== customIndex);
+  if (all[oldClean].length === 0) delete all[oldClean];
+
+  all[newClean] = all[newClean] ? [...all[newClean], target] : [target];
+  try {
+    localStorage.setItem(GLOBAL_CUSTOM_VOICINGS_KEY, JSON.stringify(all));
+  } catch (e) {
+    console.warn('Failed to rename global custom voicing', e);
+  }
+}
+
+export function getBuiltInVoicingCount(chordName: string): number {
+  const clean = chordName.trim();
+  if (!clean) return 0;
+  if (CHORD_VOICINGS[clean]) return CHORD_VOICINGS[clean].length;
+  return getChordFingering(clean) ? 1 : 0;
+}
+
 export function isOpenChordFingering(fingering: ChordFingering): boolean {
   if (typeof fingering.isOpen === 'boolean') return fingering.isOpen;
   return !fingering.barre && fingering.frets.some((f) => f === 0);
