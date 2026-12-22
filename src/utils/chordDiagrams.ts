@@ -118,9 +118,73 @@ export const CHORD_DATABASE: Record<string, ChordFingering> = {
   'Abm7': { chord: 'Abm7', frets: [4, 6, 4, 4, 4, 4], baseFret: 4, barre: { fret: 4, fromString: 6, toString: 1 } },
 
   'Aadd9': { chord: 'Aadd9', frets: ['x', 0, 2, 4, 2, 0], fingers: [null, null, 1, 3, 2, null] },
+  'Aadd2': { chord: 'Aadd2', frets: ['x', 0, 2, 2, 0, 0], fingers: [null, null, 1, 2, null, null] },
   'Adim': { chord: 'Adim', frets: ['x', 0, 1, 2, 1, 'x'], fingers: [null, null, 1, 3, 2, null] },
   'Aaug': { chord: 'Aaug', frets: ['x', 0, 3, 2, 2, 1], fingers: [null, null, 4, 2, 3, 1] },
 };
+
+// Auto-populate all 12 roots x common & extended chord qualities if not already defined
+const CHROMATIC_ROOTS: { name: string; eFret: number; aFret: number }[] = [
+  { name: 'C', eFret: 8, aFret: 3 },
+  { name: 'C#', eFret: 9, aFret: 4 },
+  { name: 'D', eFret: 10, aFret: 5 },
+  { name: 'Eb', eFret: 11, aFret: 6 },
+  { name: 'E', eFret: 12, aFret: 7 },
+  { name: 'F', eFret: 1, aFret: 8 },
+  { name: 'F#', eFret: 2, aFret: 9 },
+  { name: 'G', eFret: 3, aFret: 10 },
+  { name: 'Ab', eFret: 4, aFret: 11 },
+  { name: 'A', eFret: 5, aFret: 12 },
+  { name: 'Bb', eFret: 6, aFret: 1 },
+  { name: 'B', eFret: 7, aFret: 2 },
+];
+
+// Offsets relative to root fret (A-string shape or E-string shape)
+const QUALITY_TEMPLATES: { suffix: string; shape: 'E' | 'A'; offsets: (number | 'x')[] }[] = [
+  { suffix: '', shape: 'E', offsets: [0, 2, 2, 1, 0, 0] },
+  { suffix: 'm', shape: 'E', offsets: [0, 2, 2, 0, 0, 0] },
+  { suffix: '7', shape: 'E', offsets: [0, 2, 0, 1, 0, 0] },
+  { suffix: 'maj7', shape: 'A', offsets: ['x', 0, 2, 1, 2, 0] },
+  { suffix: 'm7', shape: 'E', offsets: [0, 2, 0, 0, 0, 0] },
+  { suffix: 'm7b5', shape: 'A', offsets: ['x', 0, 1, 0, 1, 'x'] },
+  { suffix: 'dim', shape: 'A', offsets: ['x', 0, 1, 2, 1, 'x'] },
+  { suffix: 'dim7', shape: 'A', offsets: ['x', 0, 1, 2, 1, 2] },
+  { suffix: 'aug', shape: 'E', offsets: [0, 3, 2, 1, 1, 'x'] },
+  { suffix: 'sus2', shape: 'A', offsets: ['x', 0, 2, 2, 0, 0] },
+  { suffix: 'sus4', shape: 'E', offsets: [0, 2, 2, 2, 0, 0] },
+  { suffix: '7sus4', shape: 'E', offsets: [0, 2, 0, 2, 0, 0] },
+  { suffix: '6', shape: 'E', offsets: [0, 2, 2, 1, 2, 0] },
+  { suffix: 'm6', shape: 'E', offsets: [0, 2, 2, 0, 2, 0] },
+  { suffix: '9', shape: 'A', offsets: ['x', 0, -1, 0, 0, 0] },
+  { suffix: 'maj9', shape: 'A', offsets: ['x', 0, -1, 1, 0, 'x'] },
+  { suffix: 'm9', shape: 'A', offsets: ['x', 0, -2, 0, 0, 'x'] },
+  { suffix: 'add2', shape: 'A', offsets: ['x', 0, 2, 2, 0, 0] },
+  { suffix: 'add9', shape: 'E', offsets: [0, 2, 4, 1, 0, 0] },
+  { suffix: 'madd9', shape: 'E', offsets: [0, 2, 4, 0, 0, 0] },
+  { suffix: '11', shape: 'E', offsets: [0, 0, 0, 1, 0, 0] },
+  { suffix: '13', shape: 'E', offsets: [0, 2, 0, 1, 2, 0] },
+  { suffix: '5', shape: 'E', offsets: [0, 2, 2, 'x', 'x', 'x'] },
+];
+
+for (const root of CHROMATIC_ROOTS) {
+  for (const tpl of QUALITY_TEMPLATES) {
+    const chordName = `${root.name}${tpl.suffix}`;
+    if (CHORD_DATABASE[chordName]) continue;
+    const base = tpl.shape === 'E' ? root.eFret : root.aFret;
+    const frets = tpl.offsets.map((off) => {
+      if (off === 'x') return 'x' as const;
+      const f = base + off;
+      return f > 12 ? f - 12 : f < 0 ? f + 12 : f;
+    });
+    const numericFrets = frets.filter((f): f is number => typeof f === 'number' && f > 0);
+    const minFret = numericFrets.length > 0 ? Math.min(...numericFrets) : 1;
+    CHORD_DATABASE[chordName] = {
+      chord: chordName,
+      frets,
+      baseFret: minFret > 1 ? minFret : 1,
+    };
+  }
+}
 
 export function getChordFingering(
   chordName: string, 

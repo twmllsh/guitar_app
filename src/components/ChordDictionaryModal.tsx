@@ -20,7 +20,32 @@ interface Props {
   onSelectForEdit?: (chordName: string) => void;
 }
 
-const ROOTS = ['전체', 'C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
+const ROOTS = [
+  '전체',
+  'C',
+  'C#/Db',
+  'D',
+  'D#/Eb',
+  'E',
+  'F',
+  'F#/Gb',
+  'G',
+  'G#/Ab',
+  'A',
+  'A#/Bb',
+  'B',
+] as const;
+
+function matchesRootFilter(chordName: string, rootFilter: (typeof ROOTS)[number]): boolean {
+  if (rootFilter === '전체') return true;
+  const match = chordName.match(/^([A-G][b#]?)/);
+  if (!match) return false;
+  const chordRoot = match[1];
+  if (rootFilter.includes('/')) {
+    return rootFilter.split('/').includes(chordRoot);
+  }
+  return chordRoot === rootFilter;
+}
 
 const MiniChordSvg: React.FC<{ fingering: ChordFingering }> = ({ fingering }) => {
   const baseFret = fingering.baseFret || 1;
@@ -156,7 +181,7 @@ export const ChordDictionaryModal: React.FC<Props> = ({
   const allChords = useMemo(() => {
     const names = Array.from(new Set([...getAllChordNames(), ...Object.keys(customChords || {})]));
     return names.filter((name) => {
-      if (selectedRoot !== '전체' && !name.startsWith(selectedRoot)) return false;
+      if (!matchesRootFilter(name, selectedRoot)) return false;
       if (search.trim() && !name.toLowerCase().includes(search.trim().toLowerCase())) return false;
       if (openOnly) {
         const voicings = getChordVoicings(name);
@@ -258,7 +283,12 @@ export const ChordDictionaryModal: React.FC<Props> = ({
                 <input
                   type="text"
                   value={newChordName}
-                  onChange={(e) => setNewChordName(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setNewChordName(val);
+                    setSelectedRoot('전체');
+                    setSearch(val);
+                  }}
                   placeholder="코드명 (예: Cmaj9, G, F#m11)"
                   className="flex-1 min-w-[140px] px-3 py-1.5 bg-zinc-950 border border-zinc-700 rounded-lg text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
                 />
