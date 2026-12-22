@@ -48,9 +48,14 @@ function matchesRootFilter(chordName: string, rootFilter: (typeof ROOTS)[number]
 }
 
 const MiniChordSvg: React.FC<{ fingering: ChordFingering }> = ({ fingering }) => {
-  const baseFret = fingering.baseFret || 1;
+  const numericFrets = fingering.frets.filter((f): f is number => typeof f === 'number' && f > 0);
+  const rawBase = fingering.baseFret || 1;
+  const maxFret = numericFrets.length > 0 ? Math.max(...numericFrets) : rawBase;
+  const minFret = numericFrets.length > 0 ? Math.min(...numericFrets) : rawBase;
+  const baseFret = maxFret - rawBase >= 5 ? minFret : rawBase;
+
   return (
-    <svg viewBox="0 0 120 135" className="w-24 h-auto select-none">
+    <svg viewBox="0 0 120 155" className="w-24 h-auto select-none">
       {/* Open / Mute indicators */}
       {fingering.frets.map((fret, i) => {
         const x = 18 + i * 16;
@@ -77,19 +82,19 @@ const MiniChordSvg: React.FC<{ fingering: ChordFingering }> = ({ fingering }) =>
         strokeWidth={baseFret > 1 ? 1.5 : 3}
       />
       {baseFret > 1 && (
-        <text x="8" y="36" fill="#38bdf8" fontSize="9" fontWeight="bold">
-          {baseFret}f
+        <text x="6" y="37" fill="#38bdf8" fontSize="9" fontWeight="bold">
+          {baseFret}fr
         </text>
       )}
 
-      {/* Fret lines */}
-      {[1, 2, 3, 4].map((f) => (
+      {/* Fret lines (5 frets) */}
+      {[1, 2, 3, 4, 5].map((f) => (
         <line key={f} x1="18" y1={22 + f * 22} x2="98" y2={22 + f * 22} stroke="#52525b" strokeWidth="1" />
       ))}
 
       {/* String lines */}
       {[0, 1, 2, 3, 4, 5].map((s) => (
-        <line key={s} x1={18 + s * 16} y1="22" x2={18 + s * 16} y2="110" stroke="#71717a" strokeWidth="1" />
+        <line key={s} x1={18 + s * 16} y1="22" x2={18 + s * 16} y2="132" stroke="#71717a" strokeWidth="1" />
       ))}
 
       {/* Barre */}
@@ -108,7 +113,7 @@ const MiniChordSvg: React.FC<{ fingering: ChordFingering }> = ({ fingering }) =>
       {fingering.frets.map((fret, i) => {
         if (typeof fret !== 'number' || fret === 0) return null;
         const rel = fret - baseFret + 1;
-        if (rel < 1 || rel > 4) return null;
+        if (rel < 1 || rel > 5) return null;
         const x = 18 + i * 16;
         const y = 22 + (rel - 0.5) * 22;
         return <circle key={i} cx={x} cy={y} r="5.5" fill="#38bdf8" />;
@@ -345,8 +350,8 @@ export const ChordDictionaryModal: React.FC<Props> = ({
               </div>
             </div>
 
-            {/* Interactive Mini Fretboard */}
-            <svg viewBox="0 0 140 130" className="w-32 h-auto select-none shrink-0 bg-zinc-950/60 rounded-xl p-1 border border-zinc-800">
+            {/* Interactive Mini Fretboard (5 frets) */}
+            <svg viewBox="0 0 140 150" className="w-32 h-auto select-none shrink-0 bg-zinc-950/60 rounded-xl p-1 border border-zinc-800">
               {newFrets.map((fret, i) => {
                 const x = 20 + i * 20;
                 return (
@@ -362,14 +367,19 @@ export const ChordDictionaryModal: React.FC<Props> = ({
                 );
               })}
               <line x1="20" y1="22" x2="120" y2="22" stroke={newBaseFret > 1 ? '#71717a' : '#ffffff'} strokeWidth={newBaseFret > 1 ? 1.5 : 3} />
-              {[1, 2, 3, 4].map((f) => (
+              {newBaseFret > 1 && (
+                <text x="5" y="37" fill="#38bdf8" fontSize="9" fontWeight="bold">
+                  {newBaseFret}fr
+                </text>
+              )}
+              {[1, 2, 3, 4, 5].map((f) => (
                 <line key={f} x1="20" y1={22 + f * 22} x2="120" y2={22 + f * 22} stroke="#52525b" strokeWidth="1" />
               ))}
               {[0, 1, 2, 3, 4, 5].map((s) => (
-                <line key={s} x1={20 + s * 20} y1="22" x2={20 + s * 20} y2="110" stroke="#71717a" strokeWidth="1" />
+                <line key={s} x1={20 + s * 20} y1="22" x2={20 + s * 20} y2="132" stroke="#71717a" strokeWidth="1" />
               ))}
               {[0, 1, 2, 3, 4, 5].map((s) =>
-                [1, 2, 3, 4].map((rel) => {
+                [1, 2, 3, 4, 5].map((rel) => {
                   const abs = newBaseFret + rel - 1;
                   const active = newFrets[s] === abs;
                   const x = 20 + s * 20;

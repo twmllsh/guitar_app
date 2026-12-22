@@ -179,9 +179,14 @@ export const ChordViewer: React.FC<Props> = ({
 };
 
 const InlineChordDiagramSvg: React.FC<{ fingering: ChordFingering }> = ({ fingering }) => {
-  const baseFret = fingering.baseFret || 1;
+  const numericFrets = fingering.frets.filter((f): f is number => typeof f === 'number' && f > 0);
+  const rawBase = fingering.baseFret || 1;
+  const maxFret = numericFrets.length > 0 ? Math.max(...numericFrets) : rawBase;
+  const minFret = numericFrets.length > 0 ? Math.min(...numericFrets) : rawBase;
+  const baseFret = maxFret - rawBase >= 5 ? minFret : rawBase;
+
   return (
-    <svg viewBox="0 0 120 135" className="w-8 h-9 select-none shrink-0">
+    <svg viewBox="0 0 120 155" className="w-8 h-10 select-none shrink-0">
       {fingering.frets.map((fret, i) => {
         const x = 18 + i * 16;
         if (fret === 'x') {
@@ -205,15 +210,15 @@ const InlineChordDiagramSvg: React.FC<{ fingering: ChordFingering }> = ({ finger
         strokeWidth={baseFret > 1 ? 1.5 : 3}
       />
       {baseFret > 1 && (
-        <text x="6" y="37" fill="#38bdf8" fontSize="10" fontWeight="bold">
-          {baseFret}f
+        <text x="5" y="37" fill="#38bdf8" fontSize="10" fontWeight="bold">
+          {baseFret}fr
         </text>
       )}
-      {[1, 2, 3, 4].map((f) => (
+      {[1, 2, 3, 4, 5].map((f) => (
         <line key={f} x1="18" y1={22 + f * 22} x2="98" y2={22 + f * 22} stroke="#52525b" strokeWidth="1.2" />
       ))}
       {[0, 1, 2, 3, 4, 5].map((s) => (
-        <line key={s} x1={18 + s * 16} y1="22" x2={18 + s * 16} y2="110" stroke="#71717a" strokeWidth="1.2" />
+        <line key={s} x1={18 + s * 16} y1="22" x2={18 + s * 16} y2="132" stroke="#71717a" strokeWidth="1.2" />
       ))}
       {fingering.barre && (
         <rect
@@ -228,7 +233,7 @@ const InlineChordDiagramSvg: React.FC<{ fingering: ChordFingering }> = ({ finger
       {fingering.frets.map((fret, i) => {
         if (typeof fret !== 'number' || fret === 0) return null;
         const rel = fret - baseFret + 1;
-        if (rel < 1 || rel > 4) return null;
+        if (rel < 1 || rel > 5) return null;
         const x = 18 + i * 16;
         const y = 22 + (rel - 0.5) * 22;
         return <circle key={i} cx={x} cy={y} r="6" fill="#38bdf8" />;
