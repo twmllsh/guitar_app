@@ -300,7 +300,7 @@ const LineRenderer: React.FC<{
         {line.items.map((item, itemIdx) => {
           const isPlaying = Boolean(item.chord && playingChord === item.chord);
           return (
-            <div key={itemIdx} className="inline-flex flex-col group relative mr-0.5">
+            <div key={itemIdx} className="inline-flex flex-col group relative mr-0.5 max-w-full">
               {/* Chord Line (Top) */}
               <div className={`${showInlineFingering ? 'min-h-10 items-end' : 'h-6 items-center'} select-none flex`}>
                 {item.chord ? (
@@ -349,7 +349,7 @@ const LineRenderer: React.FC<{
               </div>
 
               {/* Lyric Line (Bottom) */}
-              <div className="text-zinc-100 whitespace-pre font-normal tracking-wide">
+              <div className="text-zinc-100 whitespace-pre-wrap break-words font-normal tracking-wide">
                 {item.lyric || '\u00A0'}
               </div>
             </div>

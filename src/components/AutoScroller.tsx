@@ -14,6 +14,9 @@ import {
 
 interface Props {
   scrollContainerRef?: React.RefObject<HTMLElement | null>;
+  isPlaying?: boolean;
+  onTogglePlay?: () => void;
+  tempo?: number;
   semitones: number;
   onTranspose: (amount: number) => void;
   fontSize: number;
@@ -27,6 +30,9 @@ interface Props {
 
 export const AutoScroller: React.FC<Props> = ({
   scrollContainerRef,
+  isPlaying: controlledIsPlaying,
+  onTogglePlay,
+  tempo,
   semitones,
   onTranspose,
   fontSize,
@@ -37,8 +43,16 @@ export const AutoScroller: React.FC<Props> = ({
   onCycleFingeringMode,
   onOpenKeySaveModal,
 }) => {
-  const [isPlaying, setIsPlaying] = useState(false);
-  // Speed ranges from 0.5 (ultra slow) to 8.0 (fast). Default: 2.0
+  const [internalIsPlaying, setInternalIsPlaying] = useState(false);
+  const isPlaying = typeof controlledIsPlaying === 'boolean' ? controlledIsPlaying : internalIsPlaying;
+  const setIsPlaying = (next: boolean | ((prev: boolean) => boolean)) => {
+    if (onTogglePlay) {
+      onTogglePlay();
+    } else {
+      setInternalIsPlaying(next);
+    }
+  };
+  // Speed ranges from 0.2 (ultra slow) to 8.0 (fast), step 0.1. Default: 2.0
   const [speed, setSpeed] = useState(2.0); 
   const [isWakeLocked, setIsWakeLocked] = useState(false);
   const wakeLockRef = useRef<any>(null);
@@ -201,22 +215,23 @@ export const AutoScroller: React.FC<Props> = ({
       <div className="relative group flex items-center gap-1 sm:gap-1.5 flex-1 min-w-[120px] max-w-[200px] sm:max-w-[240px]">
         {/* Speed Minus Button */}
         <button
-          onClick={() => adjustSpeed(-0.5)}
+          onClick={() => adjustSpeed(-0.1)}
           className="p-1 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded transition-colors shrink-0"
+          title="속도 느리게 (-0.1)"
         >
           <Minus className="w-3 h-3" />
         </button>
 
         <span className="text-[11px] sm:text-xs text-zinc-300 font-semibold whitespace-nowrap shrink-0 w-11 text-center font-mono">
-          {speed}x
+          {speed.toFixed(1)}x
         </span>
 
-        {/* Range Slider (min 0.5, max 8, step 0.5) */}
+        {/* Range Slider (min 0.2, max 8.0, step 0.1) */}
         <input
           type="range"
-          min="0.5"
+          min="0.2"
           max="8.0"
-          step="0.5"
+          step="0.1"
           value={speed}
           onChange={(e) => setSpeed(parseFloat(e.target.value))}
           className="w-full h-1.5 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-emerald-500"
@@ -224,11 +239,26 @@ export const AutoScroller: React.FC<Props> = ({
 
         {/* Speed Plus Button */}
         <button
-          onClick={() => adjustSpeed(0.5)}
+          onClick={() => adjustSpeed(0.1)}
           className="p-1 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded transition-colors shrink-0"
+          title="속도 빠르게 (+0.1)"
         >
           <Plus className="w-3 h-3" />
         </button>
+
+        {tempo && tempo > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              const bpmSpeed = Math.min(8.0, Math.max(0.2, Number(((tempo / 60) * 1.2).toFixed(1))));
+              setSpeed(bpmSpeed);
+            }}
+            className="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-emerald-600/30 border border-zinc-700 text-[10px] font-mono text-amber-300 shrink-0"
+            title={`곡 템포(${tempo} BPM)에 맞춰 자동 속도 설정`}
+          >
+            {tempo}bpm
+          </button>
+        )}
 
         {/* Hover Tooltip */}
         <div className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-zinc-800 text-zinc-100 text-[11px] font-medium py-1 px-2.5 rounded-lg shadow-lg border border-zinc-700 whitespace-nowrap z-50">

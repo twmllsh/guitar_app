@@ -19,7 +19,7 @@ import { transposeChordProContent, transposeSingleChord } from './utils/chordUti
 import { updateSongSeo } from './utils/seo';
 import { isAuthenticated, logout } from './utils/auth';
 import { GeneratedSong } from './utils/aiGenerator';
-import { Menu, Edit3, Eye, Maximize2, Minimize2, LogIn, LogOut, ShieldCheck, Lock, Info, Music2 } from 'lucide-react';
+import { Menu, Edit3, Eye, Maximize2, Minimize2, LogIn, LogOut, ShieldCheck, Lock, Info, Music2, Play, Pause, ListMusic } from 'lucide-react';
 
 const STORAGE_KEY = 'guitar_chord_app_songs_v1';
 const ACTIVE_SONG_KEY = 'guitar_chord_app_active_song_id';
@@ -62,25 +62,17 @@ export const App: React.FC = () => {
     return DEFAULT_SONGS;
   });
 
-  // URL route prioritized activeSongId
+  // URL route prioritized activeSongId (default to '' so song list shows first on /)
   const [activeSongId, setActiveSongId] = useState<string>(() => {
-    // 1. Check URL path /song/:id
     const urlSongId = getSongIdFromPath();
     if (urlSongId && songs.some((s) => s.id === urlSongId)) {
       return urlSongId;
     }
-
-    // 2. Check saved active song
-    try {
-      const saved = localStorage.getItem(ACTIVE_SONG_KEY);
-      if (saved && songs.some((s) => s.id === saved)) return saved;
-    } catch (e) {}
-
-    // 3. Fallback to first song
-    return songs[0]?.id || '';
+    return '';
   });
 
   const [isEditing, setIsEditing] = useState<boolean>(false);
+  const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(false);
   const [semitones, setSemitones] = useState<number>(0);
   const [fontSize, setFontSize] = useState<number>(17);
   const [isTwoColumn, setIsTwoColumn] = useState<boolean>(false);
@@ -418,12 +410,45 @@ export const App: React.FC = () => {
         {/* Navigation Bar */}
         <header className="h-14 border-b border-zinc-800 bg-zinc-900/80 backdrop-blur-md px-4 flex items-center justify-between shrink-0 z-30">
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => setSidebarOpen(true)}
-              className="p-2 -ml-2 text-zinc-400 hover:text-white rounded-lg md:hidden"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
+              <button
+                onClick={() => setSidebarOpen(true)}
+                className="p-2 -ml-2 text-zinc-400 hover:text-white rounded-lg md:hidden"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              {activeSong && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAutoPlaying(false);
+                    setIsEditing(false);
+                    setActiveSongId('');
+                    if (window.location.pathname !== '/') {
+                      window.history.pushState({}, '', '/');
+                    }
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs font-semibold flex items-center gap-1 shrink-0"
+                  title="노래 목록으로 돌아가기"
+                >
+                  <ListMusic className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">목록</span>
+                </button>
+              )}
+              {!isEditing && activeSong && activeSong.sheetType !== 'tab' && (
+                <button
+                  type="button"
+                  onClick={() => setIsAutoPlaying((p) => !p)}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 shrink-0 transition-colors ${
+                    isAutoPlaying
+                      ? 'bg-amber-500 text-black hover:bg-amber-400'
+                      : 'bg-emerald-600 text-white hover:bg-emerald-500'
+                  }`}
+                  title={isAutoPlaying ? '자동 스크롤 정지' : '바로 자동 스크롤 시작'}
+                >
+                  {isAutoPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                  <span>{isAutoPlaying ? '정지' : '플레이'}</span>
+                </button>
+              )}
             <div className="flex items-center gap-2 truncate max-w-[200px] sm:max-w-md">
               {activeSong && (
                 <span className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase shrink-0 ${
@@ -569,8 +594,40 @@ export const App: React.FC = () => {
               </>
             )
           ) : (
-            <div className="flex items-center justify-center h-full text-zinc-500">
-              악보를 선택하거나 새로 만들어보세요.
+            <div className="max-w-4xl mx-auto py-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-white">🎸 악보 목록</h2>
+                  <p className="text-xs text-zinc-400 mt-0.5">연주할 곡을 선택하세요. (총 {songs.length}곡)</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {songs.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => handleSelectSong(s.id)}
+                    className="text-left p-4 rounded-2xl bg-zinc-800/60 hover:bg-zinc-800 border border-zinc-700/70 hover:border-emerald-500/50 transition-all group"
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="font-bold text-white group-hover:text-emerald-400 truncate">
+                        {s.title}
+                      </span>
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                        s.sheetType === 'tab' ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300'
+                      }`}>
+                        {s.sheetType === 'tab' ? 'TAB' : '코드'}
+                      </span>
+                    </div>
+                    <div className="text-xs text-zinc-400 truncate">{s.artist}</div>
+                    <div className="mt-2 flex items-center gap-2 text-[11px] text-zinc-500">
+                      <span>Key: <strong className="text-zinc-300">{s.originalKey || 'C'}</strong></span>
+                      {s.capo ? <span>Capo {s.capo}</span> : null}
+                      {s.tempo ? <span>{s.tempo} BPM</span> : null}
+                    </div>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </main>
@@ -579,6 +636,9 @@ export const App: React.FC = () => {
         {!isEditing && activeSong && activeSong.sheetType !== 'tab' && (
           <AutoScroller
             scrollContainerRef={mainScrollRef}
+            isPlaying={isAutoPlaying}
+            onTogglePlay={() => setIsAutoPlaying((p) => !p)}
+            tempo={activeSong.tempo}
             semitones={semitones}
             onTranspose={(amount) => setSemitones((prev) => prev + amount)}
             fontSize={fontSize}
@@ -606,9 +666,9 @@ export const App: React.FC = () => {
         currentKey={activeSong ? transposeSingleChord(activeSong.originalKey || 'C', semitones) : 'C'}
         customChords={activeSong?.customChords}
         onClose={() => setSelectedChord(null)}
-        onSaveFingering={(chord, fingering) => requireAuth(() => handleSaveCustomFingering(chord, fingering))}
-        onResetFingering={(chord) => requireAuth(() => handleResetCustomFingering(chord))}
-        onReplaceChordName={(oldC, newC) => requireAuth(() => handleReplaceChordName(oldC, newC))}
+        onSaveFingering={isEditing ? (chord, fingering) => requireAuth(() => handleSaveCustomFingering(chord, fingering)) : undefined}
+        onResetFingering={isEditing ? (chord) => requireAuth(() => handleResetCustomFingering(chord)) : undefined}
+        onReplaceChordName={isEditing ? (oldC, newC) => requireAuth(() => handleReplaceChordName(oldC, newC)) : undefined}
       />
 
       {/* Key Change & Save Modal */}
